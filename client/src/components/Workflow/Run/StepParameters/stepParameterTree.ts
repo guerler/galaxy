@@ -12,8 +12,35 @@ export type ToolInput = FormInputNode & {
     data_ref?: string;
 };
 
+/** Run model steps a connected input is connected to, as the run model sets them. */
+type StepLinks = { index: number | string; step_type: string }[];
+
 /** Scalar parameter types the simple run form can expose. */
 const EXPOSABLE_TYPES = new Set(["text", "integer", "float", "boolean", "select", "color"]);
+
+/** Data-dependent types the simple run form can expose when their data input is a workflow input. */
+const DATA_DEPENDENT_TYPES = new Set(["data_column", "select", "group_tag"]);
+
+/** Why a parameter whose options come from another step's output can't be picked. */
+export const DATA_REF_COMPUTED_REASON = "Options depend on the output of another step";
+
+/** Where a data-dependent parameter reads its options from, when that is a workflow input. */
+export interface StepParameterDataRef {
+    /** Name of the data input in the step's tool state, ``|``-joined, e.g. ``section|input1`` */
+    name: string;
+    /** ``step_index`` of the workflow input the data input is connected to */
+    inputStepIndex: number;
+    toolId: string;
+    toolVersion: string;
+}
+
+/** What ``walk`` needs from the step it walks. */
+interface WalkStep {
+    toolId?: string;
+    toolVersion?: string;
+    /** ``step_index`` of the workflow input a connected data input is connected to, if it is one */
+    inputStepIndex: (input: ToolInput) => number | undefined;
+}
 
 /**
  * Node ids are the path from the outermost step down to the node, joined by ``/``, so a leaf's id is its key in
@@ -54,6 +81,8 @@ export interface StepParameterLeaf extends StepParameterRow {
     /** Breadcrumb from the step down to this leaf, for card titles. */
     path: string[];
     input: ToolInput;
+    /** Set when the parameter's options come from a workflow input */
+    dataRef?: StepParameterDataRef;
     children: [];
 }
 
@@ -82,7 +111,17 @@ export function displayValue(input: Pick<ToolInput, "value" | "options">): strin
     return parts.length ? parts.join(", ") : undefined;
 }
 
-function leafDisabledReason(input: ToolInput, context: Record<string, ToolInput>): string | undefined {
+function leafDisabledReason(
+    input: ToolInput,
+    context: WalkContext,
+    dataRef: StepParameterDataRef | undefined,
+): string | undefined {
+    if (dataRef) {
+        return DATA_DEPENDENT_TYPES.has(input.type) ? undefined : `${input.type} parameters are not supported yet`;
+    }
+    if (input.data_ref && context[input.data_ref]?.input.step_linked) {
+        return DATA_REF_COMPUTED_REASON;
+    }
     if (input.is_dynamic || (input.data_ref && context[input.data_ref])) {
         return "Options depend on a data input";
     }
@@ -97,16 +136,48 @@ function isConnected(input: ToolInput): boolean {
     return input.type === "hidden" || input.value?.__class__ === "ConnectedValue";
 }
 
+/** ``|``-joined tool state name of a parameter path, repeat instances as ``name_index``. */
+export function flatParameterName(path: ParameterPath): string {
+    const parts: string[] = [];
+    for (const segment of path) {
+        if (typeof segment === "number") {
+            parts[parts.length - 1] = `${parts[parts.length - 1]}_${segment}`;
+        } else {
+            parts.push(segment);
+        }
+    }
+    return parts.join("|");
+}
+
+/** Inputs visible from a level of a step's inputs, its own and those of enclosing levels, with their paths. */
+type WalkContext = Record<string, { input: ToolInput; path: ParameterPath }>;
+
+function leafDataRef(input: ToolInput, context: WalkContext, step: WalkStep): StepParameterDataRef | undefined {
+    const ref = input.data_ref ? context[input.data_ref] : undefined;
+    const inputStepIndex = ref ? step.inputStepIndex(ref.input) : undefined;
+    if (!ref || inputStepIndex === undefined || !step.toolId || !step.toolVersion) {
+        return undefined;
+    }
+    return {
+        name: flatParameterName(ref.path),
+        inputStepIndex,
+        toolId: step.toolId,
+        toolVersion: step.toolVersion,
+    };
+}
+
 function walk(
     inputs: ToolInput[],
     stepPath: number[],
     paramPath: ParameterPath,
     breadcrumb: string[],
     idPrefix: string,
+    step: WalkStep,
+    parentContext: WalkContext = {},
 ): StepParameterNode[] {
-    const context: Record<string, ToolInput> = {};
+    const context: WalkContext = { ...parentContext };
     for (const input of inputs) {
-        context[input.name] = input;
+        context[input.name] = { input, path: [...paramPath, input.name] };
     }
     const nodes: StepParameterNode[] = [];
     for (const input of inputs) {
@@ -120,7 +191,15 @@ function walk(
                     id: `${id}/${j}`,
                     kind: "instance",
                     label: instanceLabel,
-                    children: walk(cache, stepPath, [...inputPath, j], [...breadcrumb, instanceLabel], `${id}/${j}`),
+                    children: walk(
+                        cache,
+                        stepPath,
+                        [...inputPath, j],
+                        [...breadcrumb, instanceLabel],
+                        `${id}/${j}`,
+                        step,
+                        context,
+                    ),
                 };
             });
             nodes.push({ id, kind: "repeat", label, children: instances });
@@ -129,7 +208,7 @@ function walk(
                 id,
                 kind: "section",
                 label,
-                children: walk(input.inputs || [], stepPath, inputPath, [...breadcrumb, label], id),
+                children: walk(input.inputs || [], stepPath, inputPath, [...breadcrumb, label], id, step, context),
             });
         } else if (input.type === "conditional" && input.test_param) {
             const testParam = input.test_param;
@@ -143,7 +222,7 @@ function walk(
                 value: displayValue(testParam),
                 disabledReason: CONDITIONAL_LOCKED_REASON,
                 help: testParam.help || undefined,
-                children: walk(activeInputs, stepPath, inputPath, [...breadcrumb, conditionalLabel], id),
+                children: walk(activeInputs, stepPath, inputPath, [...breadcrumb, conditionalLabel], id, step, context),
             });
         } else if (input.type === "data" || input.type === "data_collection" || isConnected(input)) {
             // Data inputs and connected parameters are never exposed.
@@ -151,13 +230,15 @@ function walk(
         } else if (input.wp_linked) {
             continue;
         } else {
+            const dataRef = leafDataRef(input, context, step);
             nodes.push({
                 id,
                 kind: "leaf",
                 label,
                 stepPath,
                 paramPath: inputPath,
-                disabledReason: leafDisabledReason(input, context),
+                dataRef,
+                disabledReason: leafDisabledReason(input, context, dataRef),
                 value: displayValue(input),
                 help: input.help || undefined,
                 path: [...breadcrumb, label],
@@ -175,7 +256,12 @@ export function hasSelectableLeaf(node: StepParameterNode): boolean {
 
 /** A step of a ``WorkflowRunModel``. */
 export interface RunStep {
+    /** Position in the run model's steps, which connected inputs' ``step_linked`` refers to */
+    index?: number | string;
     step_index: number;
+    /** Tool id and version of a tool step */
+    id?: string;
+    version?: string;
     step_type: string;
     step_label?: string | null;
     step_name?: string;
@@ -190,13 +276,23 @@ export interface RunStep {
  */
 function stepNodes(steps: RunStep[], parentPath: number[], scope: string[]): StepParameterNode[] {
     const nodes: StepParameterNode[] = [];
+    const byIndex = new Map(steps.map((step) => [String(step.index ?? step.step_index), step]));
+    // Connections are only known for the outermost steps.
+    const inputStepIndex = (input: ToolInput) => {
+        const links: StepLinks = parentPath.length ? [] : ((input.step_linked as unknown as StepLinks) ?? []);
+        const source = links.length === 1 ? byIndex.get(String(links[0]!.index)) : undefined;
+        return source && ["data_input", "data_collection_input"].includes(source.step_type)
+            ? source.step_index
+            : undefined;
+    };
     for (const step of steps) {
         const stepPath = [...parentPath, step.step_index];
         const id = parameterKey(stepPath);
         const name = step.step_label || step.step_name || "";
         const label = [...scope, `Step ${step.step_index + 1}: ${name}`].join(" › ");
         if (step.step_type === "tool") {
-            const children = walk(step.inputs || [], stepPath, [], [label], id);
+            const walkStep = { toolId: step.id, toolVersion: step.version, inputStepIndex };
+            const children = walk(step.inputs || [], stepPath, [], [label], id, walkStep);
             nodes.push({ id, kind: "step", label, children });
         } else if (step.step_type === "subworkflow") {
             const children = stepNodes(step.subworkflow_steps || [], stepPath, [...scope, name]);

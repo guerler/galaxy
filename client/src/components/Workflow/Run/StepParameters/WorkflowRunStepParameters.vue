@@ -3,6 +3,9 @@ import { faListUl, faSitemap, faTimes } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { computed, markRaw, ref, watch } from "vue";
 
+import { visitInputs } from "@/components/Form/utilities";
+
+import { getTool } from "../services";
 import {
     buildStepParameterOverrides,
     parseStepParameterOverridesArg,
@@ -13,6 +16,7 @@ import {
     buildStepParameterTree,
     displayValue,
     type DroppedStepParameter,
+    flatParameterName,
     resolveStepParameterKeys,
     type RunStep,
     type StepParameterLeaf,
@@ -41,8 +45,18 @@ const props = withDefaults(
         isRerun?: boolean;
         /** Errors the last submission got for the shown parameters, by key */
         errors?: Record<string, string>;
+        /** Values of the workflow inputs, by ``step_index``, which data-dependent parameters read options from */
+        inputValues?: Record<string, unknown>;
+        historyId?: string;
     }>(),
-    { rerunOverrides: null, linkOverrides: undefined, isRerun: false, errors: () => ({}) },
+    {
+        rerunOverrides: null,
+        linkOverrides: undefined,
+        isRerun: false,
+        errors: () => ({}),
+        inputValues: () => ({}),
+        historyId: undefined,
+    },
 );
 
 const emit = defineEmits<{
@@ -58,6 +72,10 @@ interface StepParameterCard {
     value: unknown;
     /** The submission's error for the parameter, by input name - FormDisplay re-applies it when this changes */
     errors: Record<string, string> | null;
+    /** The workflow input value a data-dependent card's options were loaded for */
+    optionsFor?: string;
+    /** Label of the workflow input a data-dependent card has no options from yet */
+    waitingFor?: string;
 }
 
 const tree = computed(() => buildStepParameterTree({ steps: props.steps }));
@@ -85,7 +103,54 @@ function newCard(leaf: StepParameterLeaf): StepParameterCard {
     if (preset !== undefined && preset !== null) {
         input.value = preset;
     }
-    return { leaf, inputs: markRaw([input]), value: input.value, errors: null };
+    const card: StepParameterCard = { leaf, inputs: markRaw([input]), value: input.value, errors: null };
+    if (leaf.dataRef) {
+        withOptions(card, input, []);
+    }
+    return card;
+}
+
+/** Sets a data-dependent input's options, or a text field while there are none. */
+function withOptions(card: StepParameterCard, input: ToolInput & { is_workflow?: boolean }, options: unknown[]) {
+    input.options = options;
+    input.is_workflow = options.length === 0;
+    const source = props.steps.find((step) => step.step_index === card.leaf.dataRef?.inputStepIndex);
+    card.waitingFor = options.length
+        ? undefined
+        : source?.step_label || `Step ${(card.leaf.dataRef?.inputStepIndex ?? 0) + 1}`;
+}
+
+/** Loads a data-dependent card's options from the dataset selected for its workflow input. */
+async function loadOptions(card: StepParameterCard) {
+    const dataRef = card.leaf.dataRef;
+    if (!dataRef) {
+        return;
+    }
+    const value = props.inputValues[String(dataRef.inputStepIndex)] ?? null;
+    const optionsFor = JSON.stringify(value);
+    if (card.optionsFor === optionsFor) {
+        return;
+    }
+    card.optionsFor = optionsFor;
+    let options: unknown[] = [];
+    if (value && props.historyId) {
+        try {
+            const tool = await getTool(dataRef.toolId, dataRef.toolVersion, { [dataRef.name]: value }, props.historyId);
+            const name = flatParameterName(card.leaf.paramPath);
+            visitInputs(tool.inputs, (input: ToolInput, inputName?: string) => {
+                if (inputName === name && Array.isArray(input.options)) {
+                    options = input.options;
+                }
+            });
+        } catch {
+            options = [];
+        }
+    }
+    if (card.optionsFor === optionsFor) {
+        const input = { ...card.inputs[0], value: card.value } as ToolInput;
+        withOptions(card, input, options);
+        card.inputs = markRaw([input]);
+    }
 }
 
 /** Show cards for ``wanted``, in workflow order, keeping the cards already shown for them. */
@@ -131,6 +196,12 @@ const overrides = computed<StepParameterOverrides | null>(() => {
 });
 
 watch(overrides, (value) => emit("update:overrides", value), { immediate: true });
+
+watch(
+    () => [props.inputValues, cards.value.length],
+    () => cards.value.forEach(loadOptions),
+    { deep: true, immediate: true },
+);
 
 watch(
     () => props.errors,
@@ -208,6 +279,13 @@ watch(
             </div>
             <div class="card-body p-2">
                 <FormDisplay :inputs="card.inputs" :errors="card.errors" @on-change="onCardChange(card, $event)" />
+                <div
+                    v-if="card.waitingFor"
+                    class="form-text text-muted small"
+                    data-description="step parameter options">
+                    The options come from the dataset selected for '{{ card.waitingFor }}'. Select it, or enter the
+                    value.
+                </div>
             </div>
         </div>
         <GButton

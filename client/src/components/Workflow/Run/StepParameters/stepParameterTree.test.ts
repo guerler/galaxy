@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { buildStepParameterOverrides, stepParameterOverrideValues } from "./stepParameterOverrides";
 import {
     buildStepParameterTree,
+    DATA_REF_COMPUTED_REASON,
     displayValue,
     filterTree,
+    flatParameterName,
     resolveStepParameterKeys,
     stepParameterKeyLabel,
     treeLeaves,
@@ -188,5 +190,63 @@ describe("card values", () => {
         expect(typedParameterValue({ name: "p", type: "integer" }, "5")).toBe(5);
         expect(typedParameterValue({ name: "p", type: "boolean" }, "true")).toBe(true);
         expect(typedParameterValue({ name: "p", type: "text" }, "x")).toBe("x");
+    });
+});
+
+describe("data-dependent step parameters", () => {
+    function columnStep(stepIndex: number, linkedTo: { index: number; step_type: string }) {
+        return {
+            index: stepIndex,
+            step_index: stepIndex,
+            step_type: "tool",
+            step_name: "Cut",
+            id: "Cut1",
+            version: "1.0.2",
+            inputs: [
+                { name: "input1", type: "hidden", step_linked: [linkedTo] },
+                {
+                    name: "options",
+                    type: "section",
+                    inputs: [{ name: "column", type: "data_column", data_ref: "input1", label: "Column", value: "2" }],
+                },
+            ],
+        };
+    }
+
+    function leafOf(steps: object[], key: string) {
+        return treeLeaves(buildStepParameterTree({ steps } as Parameters<typeof buildStepParameterTree>[0])).find(
+            (leaf) => leaf.id === key,
+        )!;
+    }
+
+    it("offers a column whose data input is a workflow input, with where its options come from", () => {
+        const steps = [
+            { index: 0, step_index: 0, step_type: "data_input", step_label: "Counts", inputs: [] },
+            columnStep(1, { index: 0, step_type: "data_input" }),
+        ];
+        const leaf = leafOf(steps, "1/options/column");
+        expect(leaf.disabledReason).toBeUndefined();
+        expect(leaf.dataRef).toEqual({
+            name: "input1",
+            inputStepIndex: 0,
+            toolId: "Cut1",
+            toolVersion: "1.0.2",
+        });
+    });
+
+    it("locks a column whose data input is another step's output", () => {
+        const steps = [
+            { index: 0, step_index: 0, step_type: "data_input", inputs: [] },
+            { index: 1, step_index: 1, step_type: "tool", inputs: [] },
+            columnStep(2, { index: 1, step_type: "tool" }),
+        ];
+        const leaf = leafOf(steps, "2/options/column");
+        expect(leaf.disabledReason).toBe(DATA_REF_COMPUTED_REASON);
+        expect(leaf.dataRef).toBeUndefined();
+    });
+
+    it("names repeat instances the way the tool form does", () => {
+        expect(flatParameterName(["queries", 1, "input1"])).toBe("queries_1|input1");
+        expect(flatParameterName(["input1"])).toBe("input1");
     });
 });

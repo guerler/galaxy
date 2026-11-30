@@ -753,6 +753,8 @@ onBeforeMount(() => {
                         :link-overrides="stepParameterOverridesArg"
                         :is-rerun="isRerun"
                         :errors="stepParameterCardErrors"
+                        :input-values="formData"
+                        :history-id="model.historyId"
                         @update:overrides="stepParameterOverrides = $event" />
                 </div>
                 <div v-if="showRightPanel" class="h-100 w-50 d-flex flex-shrink-0">

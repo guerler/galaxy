@@ -263,14 +263,15 @@ class TestHistoryGraphBuilder(BaseTestCase, CreatesCollectionsMixin):
         assert len(tr_nodes) == 0
 
     def test_collection_node(self):
-        """Collections appear as atomic nodes."""
-        history, _ = self._create_history()
+        """Collections appear as atomic nodes, with their tags."""
+        history, user = self._create_history()
         hda1 = self._create_hda(history, name="el1")
         hda2 = self._create_hda(history, name="el2")
         element_identifiers = self.build_element_identifiers([hda1, hda2])
         hdca = self.collection_manager.create(
             self.trans, history, "test list", "list", element_identifiers=element_identifiers
         )
+        self.app.tag_handler.set_tags_from_list(user, hdca, ["name:samples", "batch"])
         tr = self._create_tool_request(history)
         job = self._create_job(tool_request=tr, tool_id="list_tool")
         self._link_job_input_hdca(job, hdca)
@@ -279,6 +280,7 @@ class TestHistoryGraphBuilder(BaseTestCase, CreatesCollectionsMixin):
         collection_nodes = [n for n in graph.nodes if n.src == "hdca"]
         assert len(collection_nodes) == 1
         assert collection_nodes[0].collection_type == "list"
+        assert collection_nodes[0].tags == ["name:samples", "batch"]
 
     def test_hdca_job_state_summary_direct_job(self):
         """HDCA produced by a single job carries that job's state in job_state_summary."""

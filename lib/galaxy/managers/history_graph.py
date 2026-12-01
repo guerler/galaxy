@@ -16,7 +16,10 @@ from sqlalchemy import (
     select,
     union_all,
 )
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import (
+    InstrumentedAttribute,
+    Session,
+)
 from sqlalchemy.sql.expression import literal_column
 
 from galaxy.exceptions import (
@@ -31,6 +34,7 @@ from galaxy.model import (
     HistoryDatasetAssociation,
     HistoryDatasetAssociationTagAssociation,
     HistoryDatasetCollectionAssociation,
+    HistoryDatasetCollectionTagAssociation,
     Job,
     JobToOutputDatasetAssociation,
     JobToOutputDatasetCollectionAssociation,
@@ -555,7 +559,7 @@ class HistoryGraphBuilder:
             .join(Dataset, HistoryDatasetAssociation.dataset_id == Dataset.id)
             .where(HistoryDatasetAssociation.id.in_(db_ids))
         )
-        tags = self._dataset_tags(db_ids)
+        tags = self._tags(HistoryDatasetAssociationTagAssociation.history_dataset_association_id, db_ids)
         return [
             self._node(
                 "dataset",
@@ -571,16 +575,16 @@ class HistoryGraphBuilder:
             for row in self.sa_session.execute(stmt)
         ]
 
-    def _dataset_tags(self, db_ids: set[int]) -> dict[int, list[str]]:
-        tag = HistoryDatasetAssociationTagAssociation
+    def _tags(self, item_id: InstrumentedAttribute[int], db_ids: set[int]) -> dict[int, list[str]]:
+        tag = item_id.class_
         stmt = (
-            select(tag.history_dataset_association_id, tag.user_tname, tag.value, tag.user_value)
-            .where(tag.history_dataset_association_id.in_(db_ids))
+            select(item_id.label("item_id"), tag.user_tname, tag.value, tag.user_value)
+            .where(item_id.in_(db_ids))
             .order_by(tag.id)
         )
         tags: dict[int, list[str]] = {}
         for row in self.sa_session.execute(stmt):
-            tags.setdefault(row.history_dataset_association_id, []).append(
+            tags.setdefault(row.item_id, []).append(
                 row.user_tname if row.value is None else f"{row.user_tname}:{row.user_value}"
             )
         return tags
@@ -602,6 +606,7 @@ class HistoryGraphBuilder:
             .where(HistoryDatasetCollectionAssociation.id.in_(db_ids))
         )
         summaries = batch_fetch_job_state_summaries(self.sa_session, list(db_ids))
+        tags = self._tags(HistoryDatasetCollectionTagAssociation.history_dataset_collection_id, db_ids)
         return [
             self._node(
                 "collection",
@@ -613,6 +618,7 @@ class HistoryGraphBuilder:
                 collection_type=row.collection_type,
                 deleted=row.deleted,
                 visible=row.visible,
+                tags=tags.get(row.id, []),
             )
             for row in self.sa_session.execute(stmt)
         ]

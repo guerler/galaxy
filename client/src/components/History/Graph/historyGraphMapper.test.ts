@@ -80,6 +80,15 @@ describe("mapNodes attributes", () => {
         expect(node!.badge).toBe("vcf");
     });
 
+    it("passes hda tags to the node", () => {
+        const [tagged, untagged] = mapNodes(
+            [hda({ id: "a", tags: ["name:sample", "group:control"] }), hda({ id: "b" })],
+            [],
+        );
+        expect(tagged?.tags).toEqual(["name:sample", "group:control"]);
+        expect(untagged?.tags).toBeUndefined();
+    });
+
     it("emits collection_type as the badge for hdca", () => {
         const [node] = mapNodes([hdca({ id: "c", collection_type: "list:paired" })], []);
         expect(node!.badge).toBe("list:paired");

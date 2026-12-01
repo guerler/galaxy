@@ -29,6 +29,7 @@ from galaxy.model import (
     DatasetCollection,
     DatasetCollectionElement,
     HistoryDatasetAssociation,
+    HistoryDatasetAssociationTagAssociation,
     HistoryDatasetCollectionAssociation,
     Job,
     JobToOutputDatasetAssociation,
@@ -554,6 +555,7 @@ class HistoryGraphBuilder:
             .join(Dataset, HistoryDatasetAssociation.dataset_id == Dataset.id)
             .where(HistoryDatasetAssociation.id.in_(db_ids))
         )
+        tags = self._dataset_tags(db_ids)
         return [
             self._node(
                 "dataset",
@@ -564,9 +566,24 @@ class HistoryGraphBuilder:
                 extension=row.extension,
                 deleted=row.deleted,
                 visible=row.visible,
+                tags=tags.get(row.id, []),
             )
             for row in self.sa_session.execute(stmt)
         ]
+
+    def _dataset_tags(self, db_ids: set[int]) -> dict[int, list[str]]:
+        tag = HistoryDatasetAssociationTagAssociation
+        stmt = (
+            select(tag.history_dataset_association_id, tag.user_tname, tag.value, tag.user_value)
+            .where(tag.history_dataset_association_id.in_(db_ids))
+            .order_by(tag.id)
+        )
+        tags: dict[int, list[str]] = {}
+        for row in self.sa_session.execute(stmt):
+            tags.setdefault(row.history_dataset_association_id, []).append(
+                row.user_tname if row.value is None else f"{row.user_tname}:{row.user_value}"
+            )
+        return tags
 
     def _collection_nodes(self, db_ids: set[int]) -> list[GraphNode]:
         if not db_ids:

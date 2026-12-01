@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import type { GraphNode } from "./types";
 
 import GraphConnector from "./GraphConnector.vue";
+import StatelessTags from "@/components/TagsMultiselect/StatelessTags.vue";
 
 interface Props {
     node: GraphNode;
@@ -66,7 +67,7 @@ const nodeStyle = computed(() => ({
 }));
 
 const stateText = computed(() => (props.node.data?.stateText as string | undefined) ?? "");
-const showBody = computed(() => Boolean(props.node.badge || stateText.value));
+const showBody = computed(() => Boolean(props.node.badge || stateText.value || props.node.tags?.length));
 const iconSpin = computed(() => Boolean(props.node.data?.stateSpin));
 </script>
 
@@ -99,6 +100,9 @@ const iconSpin = computed(() => Boolean(props.node.data?.stateSpin));
             </div>
             <div v-if="node.badge && stateText" class="graph-node-body-row">
                 <span class="graph-node-state">{{ stateText }}</span>
+            </div>
+            <div v-if="node.tags?.length" class="graph-node-body-row">
+                <StatelessTags :model-value="node.tags" disabled />
             </div>
         </div>
         <template v-else>

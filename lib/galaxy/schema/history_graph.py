@@ -37,6 +37,7 @@ class GraphNode(BaseModel):
     tool_id: str | None = None
     tool_name: str | None = None
     job_state_summary: dict[str, int] | None = None
+    tags: list[str] | None = None
 
     @property
     def ref(self) -> NodeRef:

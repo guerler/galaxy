@@ -380,17 +380,23 @@ class TestHistoryGraphBuilder(BaseTestCase, CreatesCollectionsMixin):
         assert len(edge_keys) == len(set(edge_keys))
 
     def test_dataset_node_fields(self):
-        """Dataset nodes contain name, hid, and extension."""
-        history, _ = self._create_history()
+        """Dataset nodes contain name, hid, extension and tags."""
+        history, user = self._create_history()
         hda = self._create_hda(history, name="test.fastq", extension="fastq")
+        untagged = self._create_hda(history, name="untagged.fastq", extension="fastq")
+        self.app.tag_handler.set_tags_from_list(user, hda, ["name:Sample", "group:control", "raw"])
         tr = self._create_tool_request(history)
         job = self._create_job(tool_request=tr, tool_id="tool")
         self._link_job_output_hda(job, hda)
+        self._link_job_input_hda(job, untagged)
 
         graph = self._build_graph(history)
-        dataset_node = [n for n in graph.nodes if n.src == "hda" and n.name == "test.fastq"][0]
+        nodes = {n.name: n for n in graph.nodes if n.src == "hda"}
+        dataset_node = nodes["test.fastq"]
         assert dataset_node.hid is not None
         assert dataset_node.extension == "fastq"
+        assert dataset_node.tags == ["name:Sample", "group:control", "raw"]
+        assert nodes["untagged.fastq"].tags == []
 
     def test_node_limit(self):
         """Node limit caps the graph at history scope."""

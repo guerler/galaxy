@@ -218,6 +218,7 @@ export function mapNodes(apiNodes: ApiGraphNode[], apiEdges: ApiGraphEdge[]): Hi
             label: resolveNodeLabel(node, executionIndex),
             icon: stateRep?.icon ?? NODE_ICONS[node.src] ?? faFile,
             badge: resolveNodeBadge(node),
+            tags: node.tags ?? undefined,
             cssClass: NODE_CSS_CLASS[node.src],
             inputConnector: mergedConnectorVariant(inputs),
             outputConnector: mergedConnectorVariant(outputs),

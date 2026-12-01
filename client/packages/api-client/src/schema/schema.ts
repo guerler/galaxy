@@ -14591,6 +14591,8 @@ export interface components {
             src: "hda" | "hdca" | "tool_request";
             /** State */
             state?: string | null;
+            /** Tags */
+            tags?: string[] | null;
             /** Tool Id */
             tool_id?: string | null;
             /** Tool Name */

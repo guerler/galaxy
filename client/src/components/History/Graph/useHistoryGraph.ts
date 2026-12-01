@@ -89,6 +89,7 @@ export function useHistoryGraph(
 
     return {
         history,
+        graphData,
         loading,
         error,
         refetch,

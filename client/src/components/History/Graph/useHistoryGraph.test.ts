@@ -220,6 +220,7 @@ describe("useHistoryGraph", () => {
                 [
                     "error",
                     "focusNodeId",
+                    "graphData",
                     "graphEdges",
                     "graphNodes",
                     "history",

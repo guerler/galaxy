@@ -18,6 +18,7 @@ import { useHistoryStore } from "@/stores/historyStore";
 
 import { useHistoryGraph } from "./useHistoryGraph";
 
+import HistoryGraphExport from "./HistoryGraphExport.vue";
 import HistoryGraphOverview from "./HistoryGraphOverview.vue";
 import HistoryGraphReport from "./HistoryGraphReport.vue";
 import HistoryGraphState from "./HistoryGraphState.vue";
@@ -39,7 +40,7 @@ interface Props {
 const props = defineProps<Props>();
 
 // Data-freshness, projections, SSE subscription — owned by the composable.
-const { history, loading, error, focusNodeId, graphNodes, graphEdges, isTruncated, toolExecutionNodes } =
+const { history, graphData, loading, error, focusNodeId, graphNodes, graphEdges, isTruncated, toolExecutionNodes } =
     useHistoryGraph(toRef(props, "historyId"), toRef(props, "seedSrc"), toRef(props, "seedId"));
 
 const historyName = computed(() => history.value?.name ?? "...");
@@ -101,6 +102,12 @@ watch(activeTab, (val) => {
                 :collapsed="headerCollapsed"
                 @toggle="toggleHeaderCollapse">
                 <template v-slot:actions>
+                    <HistoryGraphExport
+                        :graph="graphData"
+                        :history-id="historyId"
+                        :history-name="historyName"
+                        :seed-src="seedSrc"
+                        :seed-id="seedId" />
                     <GButton
                         v-if="isCurrent"
                         disabled

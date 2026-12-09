@@ -15,6 +15,7 @@ export interface GraphNode<TData = Record<string, unknown>> {
     label: string;
     icon: IconDefinition;
     badge?: string | null;
+    thumbnail?: string | null;
     cssClass?: string;
     /** Connector straddling the node's input (left) edge when it has incoming edges. */
     inputConnector?: ConnectorVariant | null;

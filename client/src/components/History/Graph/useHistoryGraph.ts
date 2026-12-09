@@ -3,6 +3,7 @@ import { computed, type Ref, ref, watch } from "vue";
 
 import { userOwnsHistory } from "@/api";
 import { useConfig } from "@/composables/config";
+import { useDatatypesMapper } from "@/composables/datatypesMapper";
 import { useExtendedHistory } from "@/composables/detailedHistory";
 import { addHistoryViewerSubscription, removeHistoryViewerSubscription } from "@/composables/useNotificationSSE";
 import { useUserStore } from "@/stores/userStore";
@@ -26,6 +27,14 @@ export function useHistoryGraph(
     const { currentUser } = storeToRefs(useUserStore());
     const { config } = useConfig();
     const { history } = useExtendedHistory(historyId.value);
+    const { datatypesMapper } = useDatatypesMapper();
+
+    function isImage(extension: string): boolean {
+        return (
+            extension === "svg" ||
+            Boolean(datatypesMapper.value?.isSubTypeOfAny(extension, ["galaxy.datatypes.images.Image"]))
+        );
+    }
 
     const limit = ref(FETCH_LIMIT);
 
@@ -76,7 +85,7 @@ export function useHistoryGraph(
 
     // Graph structure for the renderer — GraphView measures and positions it.
     const graphNodes = computed<HistoryGraphNode[]>(() =>
-        graphData.value ? mapNodes(graphData.value.nodes, graphData.value.edges) : [],
+        graphData.value ? mapNodes(graphData.value.nodes, graphData.value.edges, isImage) : [],
     );
     const graphEdges = computed(() => (graphData.value ? mapEdges(graphData.value.edges) : []));
 

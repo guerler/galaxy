@@ -19,6 +19,10 @@ vi.mock("@/composables/config", () => ({
     useConfig: () => ({ config: mockConfig }),
 }));
 
+vi.mock("@/composables/datatypesMapper", () => ({
+    useDatatypesMapper: () => ({ datatypesMapper: ref(null) }),
+}));
+
 const mockCurrentUser = ref<{ id: string } | null>({ id: "u1" });
 vi.mock("@/stores/userStore", () => ({
     useUserStore: () => ({ currentUser: mockCurrentUser }),

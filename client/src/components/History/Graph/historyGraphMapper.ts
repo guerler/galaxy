@@ -8,6 +8,7 @@ import {
     type StateRepresentation,
     STATES,
 } from "@/components/History/Content/model/states";
+import { getAppRoot } from "@/onload/loadConfig";
 
 type ApiGraphNode = components["schemas"]["GraphNode"];
 type ApiGraphEdge = components["schemas"]["GraphEdge"];
@@ -87,6 +88,14 @@ function resolveNodeBadge(node: ApiGraphNode): string | null {
     }
 }
 
+function resolveNodeThumbnail(node: ApiGraphNode, isImage: (extension: string) => boolean): string | null {
+    let thumbnail: string | null = null;
+    if (node.src === "hda" && node.state === "ok" && !node.deleted && node.extension && isImage(node.extension)) {
+        thumbnail = `${getAppRoot()}api/datasets/${node.id}/display?preview=true`;
+    }
+    return thumbnail;
+}
+
 function shortenToolId(toolId: string | null | undefined): string {
     if (!toolId) {
         return "Tool";
@@ -161,7 +170,11 @@ function toolConnectionSummary(inputCount: number, outputCount: number): string 
  * GraphView measures each node's rendered height, then positions everything
  * with ELK.
  */
-export function mapNodes(apiNodes: ApiGraphNode[], apiEdges: ApiGraphEdge[]): HistoryGraphNode[] {
+export function mapNodes(
+    apiNodes: ApiGraphNode[],
+    apiEdges: ApiGraphEdge[],
+    isImage: (extension: string) => boolean = () => false,
+): HistoryGraphNode[] {
     // Per node, the connector variant of each incoming / outgoing edge end —
     // used to derive the merged connector variant and the connection counts.
     const inputVariants = new Map<string, ConnectorVariant[]>();
@@ -218,6 +231,7 @@ export function mapNodes(apiNodes: ApiGraphNode[], apiEdges: ApiGraphEdge[]): Hi
             label: resolveNodeLabel(node, executionIndex),
             icon: stateRep?.icon ?? NODE_ICONS[node.src] ?? faFile,
             badge: resolveNodeBadge(node),
+            thumbnail: resolveNodeThumbnail(node, isImage),
             cssClass: NODE_CSS_CLASS[node.src],
             inputConnector: mergedConnectorVariant(inputs),
             outputConnector: mergedConnectorVariant(outputs),

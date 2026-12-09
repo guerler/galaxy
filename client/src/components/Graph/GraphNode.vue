@@ -68,6 +68,9 @@ const nodeStyle = computed(() => ({
 const stateText = computed(() => (props.node.data?.stateText as string | undefined) ?? "");
 const showBody = computed(() => Boolean(props.node.badge || stateText.value));
 const iconSpin = computed(() => Boolean(props.node.data?.stateSpin));
+
+const failedThumbnail = ref<string | null>(null);
+const showThumbnail = computed(() => Boolean(props.node.thumbnail) && props.node.thumbnail !== failedThumbnail.value);
 </script>
 
 <template>
@@ -111,6 +114,13 @@ const iconSpin = computed(() => Boolean(props.node.data?.stateSpin));
                 class="graph-node-connector graph-node-connector--output"
                 :variant="node.outputConnector" />
         </template>
+        <div v-if="showThumbnail" class="graph-node-thumbnail">
+            <img
+                :src="node.thumbnail ?? undefined"
+                alt=""
+                loading="lazy"
+                @error="failedThumbnail = node.thumbnail ?? null" />
+        </div>
     </div>
 </template>
 
@@ -177,6 +187,19 @@ const iconSpin = computed(() => Boolean(props.node.data?.stateSpin));
     color: $text-muted;
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+.graph-node-thumbnail {
+    height: 6rem;
+    padding: 0.25rem;
+    border-top: solid $border-color 1px;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
 }
 
 // Connectors straddle the left/right edge of the node (or its first body row,

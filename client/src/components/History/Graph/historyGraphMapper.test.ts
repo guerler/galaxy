@@ -140,16 +140,16 @@ describe("mapNodes attributes", () => {
 });
 
 describe("mapNodes thumbnails", () => {
-    const isImage = (extension: string) => ["png", "svg"].includes(extension);
+    const isImage = (extension: string) => ["png", "jpg"].includes(extension);
 
     it("links finished image datasets to their display", () => {
-        const [png, svg] = mapNodes(
-            [hda({ id: "a", state: "ok", extension: "png" }), hda({ id: "b", state: "ok", extension: "svg" })],
+        const [png, jpg] = mapNodes(
+            [hda({ id: "a", state: "ok", extension: "png" }), hda({ id: "b", state: "ok", extension: "jpg" })],
             [],
             isImage,
         );
         expect(png!.thumbnail).toBe("/api/datasets/a/display?preview=true");
-        expect(svg!.thumbnail).toBe("/api/datasets/b/display?preview=true");
+        expect(jpg!.thumbnail).toBe("/api/datasets/b/display?preview=true");
     });
 
     it("gives no thumbnail to non-images, unfinished or deleted images, and collections", () => {

@@ -30,10 +30,7 @@ export function useHistoryGraph(
     const { datatypesMapper } = useDatatypesMapper();
 
     function isImage(extension: string): boolean {
-        return (
-            extension === "svg" ||
-            Boolean(datatypesMapper.value?.isSubTypeOfAny(extension, ["galaxy.datatypes.images.Image"]))
-        );
+        return Boolean(datatypesMapper.value?.isSubTypeOfAny(extension, ["galaxy.datatypes.images.Image"]));
     }
 
     const limit = ref(FETCH_LIMIT);

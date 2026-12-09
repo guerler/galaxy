@@ -17,9 +17,9 @@ function resizeTo(width: number, height: number) {
     notifyResize();
 }
 
-function mountNode() {
+function mountNode(overrides: Partial<GraphNode> = {}) {
     return mount(GraphNodeComponent as object, {
-        props: { node: NODE, selected: false },
+        props: { node: { ...NODE, ...overrides }, selected: false },
         global: getLocalVue(),
     });
 }
@@ -61,5 +61,23 @@ describe("GraphNode", () => {
         resizeTo(0, 0);
         resizeTo(200, 75);
         expect(wrapper.emitted("resize")).toHaveLength(1);
+    });
+
+    it("shows the thumbnail below the badge", () => {
+        const wrapper = mountNode({ badge: "png", thumbnail: "/api/datasets/a/display?preview=true" });
+        expect(wrapper.find(".graph-node-thumbnail img").attributes("src")).toBe(
+            "/api/datasets/a/display?preview=true",
+        );
+        expect(wrapper.find(".graph-node-body").element.nextElementSibling?.className).toBe("graph-node-thumbnail");
+    });
+
+    it("shows no thumbnail without one", () => {
+        expect(mountNode({ badge: "txt" }).find(".graph-node-thumbnail").exists()).toBe(false);
+    });
+
+    it("hides a thumbnail that fails to load", async () => {
+        const wrapper = mountNode({ thumbnail: "/api/datasets/a/display?preview=true" });
+        await wrapper.find(".graph-node-thumbnail img").trigger("error");
+        expect(wrapper.find(".graph-node-thumbnail").exists()).toBe(false);
     });
 });

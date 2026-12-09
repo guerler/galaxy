@@ -139,6 +139,39 @@ describe("mapNodes attributes", () => {
     });
 });
 
+describe("mapNodes thumbnails", () => {
+    const isImage = (extension: string) => ["png", "svg"].includes(extension);
+
+    it("links finished image datasets to their display", () => {
+        const [png, svg] = mapNodes(
+            [hda({ id: "a", state: "ok", extension: "png" }), hda({ id: "b", state: "ok", extension: "svg" })],
+            [],
+            isImage,
+        );
+        expect(png!.thumbnail).toBe("/api/datasets/a/display?preview=true");
+        expect(svg!.thumbnail).toBe("/api/datasets/b/display?preview=true");
+    });
+
+    it("gives no thumbnail to non-images, unfinished or deleted images, and collections", () => {
+        const nodes = mapNodes(
+            [
+                hda({ id: "a", state: "ok", extension: "txt" }),
+                hda({ id: "b", state: "running", extension: "png" }),
+                hda({ id: "c", state: "ok", extension: "png", deleted: true }),
+                hdca({ id: "d", state: "ok", collection_type: "list" }),
+            ],
+            [],
+            isImage,
+        );
+        expect(nodes.map((node) => node.thumbnail)).toEqual([null, null, null, null]);
+    });
+
+    it("gives no thumbnail without an image check", () => {
+        const [node] = mapNodes([hda({ id: "a", state: "ok", extension: "png" })], []);
+        expect(node!.thumbnail).toBeNull();
+    });
+});
+
 // ── mapEdges ──
 
 describe("mapEdges", () => {

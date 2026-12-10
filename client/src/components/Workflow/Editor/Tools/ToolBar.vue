@@ -2,7 +2,7 @@
 import { faChevronDown, faChevronUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { storeToRefs } from "pinia";
-import { computed, watch } from "vue";
+import { computed } from "vue";
 
 import { useWorkflowStores } from "@/composables/workflowStores";
 
@@ -22,18 +22,7 @@ const { toolbarVisible } = storeToRefs(toolbarStore);
 
 useToolShortcuts(toolGroups.flat(), (descriptor) => activateTool(descriptor, stores));
 
-watch(
-    () => toolbarStore.currentTool,
-    (currentTool) => {
-        if (currentTool === "pointer") {
-            toolbarStore.inputCatcherActive = false;
-        } else {
-            toolbarStore.inputCatcherActive = true;
-        }
-    },
-);
-
-useToolLogic();
+useToolLogic(stores);
 
 const toggleVisibilityButtonTitle = computed(() => (toolbarVisible.value ? "Hide Toolbar" : "Show Toolbar"));
 

@@ -11,10 +11,18 @@ import {
 import { SquareDashed, Workflow } from "@lucide/vue";
 import type { Component } from "vue";
 
-import type { useWorkflowStores } from "@/composables/workflowStores";
 import type { EditorTool } from "@/stores/workflowEditorToolbarStore";
 
 import { AutoLayoutAction } from "../Actions/stepActions";
+import { boxSelectBehaviour } from "./behaviours/boxSelectBehaviour";
+import {
+    frameCommentBehaviour,
+    markdownCommentBehaviour,
+    outputCommentBehaviour,
+    textCommentBehaviour,
+} from "./behaviours/commentBehaviour";
+import { freehandBehaviour } from "./behaviours/freehandBehaviour";
+import type { ToolBehaviourFactory, WorkflowStores } from "./behaviours/toolBehaviour";
 
 import BoxSelectModeOption from "./Options/BoxSelectModeOption.vue";
 import ColorOption from "./Options/ColorOption.vue";
@@ -23,8 +31,6 @@ import RemoveFreehandOption from "./Options/RemoveFreehandOption.vue";
 import SnapDistanceOption from "./Options/SnapDistanceOption.vue";
 import TextSizeOption from "./Options/TextSizeOption.vue";
 import TextStyleOption from "./Options/TextStyleOption.vue";
-
-export type WorkflowStores = ReturnType<typeof useWorkflowStores>;
 
 export type ToolIcon = IconDefinition | Component | string;
 
@@ -39,6 +45,7 @@ export interface ModeToolDescriptor extends BaseToolDescriptor {
     kind: "mode";
     tool: EditorTool;
     options: Component[];
+    behaviour?: ToolBehaviourFactory;
 }
 
 export interface ToggleToolDescriptor extends BaseToolDescriptor {
@@ -83,6 +90,7 @@ export const toolGroups: ToolDescriptor[][] = [
         {
             kind: "mode",
             tool: "textComment",
+            behaviour: textCommentBehaviour,
             name: "text_comment",
             title: "Text comment",
             icon: "T",
@@ -92,6 +100,7 @@ export const toolGroups: ToolDescriptor[][] = [
         {
             kind: "mode",
             tool: "markdownComment",
+            behaviour: markdownCommentBehaviour,
             name: "markdown_comment",
             title: "Markdown comment",
             icon: faMarkdown,
@@ -101,6 +110,7 @@ export const toolGroups: ToolDescriptor[][] = [
         {
             kind: "mode",
             tool: "frameComment",
+            behaviour: frameCommentBehaviour,
             name: "frame_comment",
             title: "Frame comment",
             icon: faObjectGroup,
@@ -110,6 +120,7 @@ export const toolGroups: ToolDescriptor[][] = [
         {
             kind: "mode",
             tool: "outputComment",
+            behaviour: outputCommentBehaviour,
             name: "output_comment",
             title: "Output comment",
             icon: faImage,
@@ -120,6 +131,7 @@ export const toolGroups: ToolDescriptor[][] = [
         {
             kind: "mode",
             tool: "freehandComment",
+            behaviour: freehandBehaviour,
             name: "freehand_pen",
             title: "Freehand Pen",
             icon: faPen,
@@ -140,6 +152,7 @@ export const toolGroups: ToolDescriptor[][] = [
         {
             kind: "mode",
             tool: "boxSelect",
+            behaviour: boxSelectBehaviour,
             name: "box_select",
             title: "Box Select",
             icon: SquareDashed,
@@ -187,7 +200,10 @@ export function isToolPressed(descriptor: ToolDescriptor, stores: WorkflowStores
     return pressed;
 }
 
+export const modeTools: ModeToolDescriptor[] = toolGroups
+    .flat()
+    .filter((descriptor): descriptor is ModeToolDescriptor => descriptor.kind === "mode");
+
 export function toolOptions(tool: EditorTool): Component[] {
-    const descriptor = toolGroups.flat().find((entry) => entry.kind === "mode" && entry.tool === tool);
-    return descriptor?.kind === "mode" ? descriptor.options : [];
+    return modeTools.find((descriptor) => descriptor.tool === tool)?.options ?? [];
 }

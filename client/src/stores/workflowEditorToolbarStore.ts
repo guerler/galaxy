@@ -40,7 +40,7 @@ export type WorkflowEditorToolbarStore = ReturnType<typeof useWorkflowEditorTool
 export const useWorkflowEditorToolbarStore = defineScopedStore("workflowEditorToolbarStore", () => {
     const snapActive = useUserLocalStorage("workflow-editor-toolbar-snap-active", false);
     const currentTool = ref<EditorTool>("pointer");
-    const inputCatcherActive = ref<boolean>(false);
+    const inputCatcherActive = computed(() => currentTool.value !== "pointer");
     const inputCatcherEventListeners = new Set<InputCatcherEventListener>();
     const snapDistance = ref<SnapDistance>(10);
     const toolbarVisible = useUserLocalStorage("workflow-editor-toolbar-visible", true);

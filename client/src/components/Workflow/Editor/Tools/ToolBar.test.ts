@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { useWorkflowEditorToolbarStore } from "@/stores/workflowEditorToolbarStore";
 
+import { toolGroups, toolTitle } from "./toolRegistry";
+
 import ToolBar from "./ToolBar.vue";
 
 const WORKFLOW_ID = "toolbar-test-workflow";
@@ -65,5 +67,30 @@ describe("ToolBar", () => {
         expect((smoothing.element as HTMLInputElement).value).toBe("2");
         await smoothing.setValue("7");
         expect(toolbarStore.commentOptions.smoothing).toBe(7);
+    });
+
+    it("renders one button per registered tool with its title", () => {
+        const { wrapper } = mountToolBar();
+        toolGroups.flat().forEach((descriptor) => {
+            const button = wrapper.get(`[data-tool='${descriptor.name}']`);
+            expect(button.attributes("data-title")).toBe(toolTitle(descriptor, false));
+        });
+    });
+
+    it("activates mode tools and toggles snapping from their buttons", async () => {
+        const { wrapper, toolbarStore } = mountToolBar();
+        await wrapper.get("[data-tool='frame_comment']").trigger("click");
+        expect(toolbarStore.currentTool).toBe("frameComment");
+        expect(wrapper.get("[data-tool='frame_comment']").attributes("aria-pressed")).toBe("true");
+
+        toolbarStore.boxSelectMode = "remove";
+        await wrapper.get("[data-tool='box_select']").trigger("click");
+        expect(toolbarStore.currentTool).toBe("boxSelect");
+        expect(toolbarStore.boxSelectMode).toBe("add");
+
+        const snapActive = toolbarStore.snapActive;
+        await wrapper.get("[data-tool='toggle_snap']").trigger("click");
+        expect(toolbarStore.snapActive).toBe(!snapActive);
+        expect(wrapper.get("[data-tool='auto_layout']").attributes("aria-pressed")).toBeUndefined();
     });
 });

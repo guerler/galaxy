@@ -1,66 +1,33 @@
 <script setup lang="ts">
-import { faMarkdown } from "@fortawesome/free-brands-svg-icons";
-import {
-    faChevronDown,
-    faChevronUp,
-    faClone,
-    faEraser,
-    faImage,
-    faMagnet,
-    faMousePointer,
-    faObjectGroup,
-    faPen,
-    faTimes,
-    faTrash,
-} from "@fortawesome/free-solid-svg-icons";
+import { faChevronDown, faChevronUp, faClone, faTimes, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { SquareDashed, Workflow } from "@lucide/vue";
-import { useMagicKeys, whenever } from "@vueuse/core";
 import { storeToRefs } from "pinia";
-import { computed, toRefs, watch } from "vue";
+import { computed, watch } from "vue";
 
 import { RemoveAllFreehandCommentsAction } from "@/components/Workflow/Editor/Actions/commentActions";
 import { useUid } from "@/composables/utils/uid";
 import { useWorkflowStores } from "@/composables/workflowStores";
 import type { WorkflowCommentColor } from "@/stores/workflowEditorCommentStore";
-import type { CommentTool } from "@/stores/workflowEditorToolbarStore";
 import { match } from "@/utils/utils";
 
-import { AutoLayoutAction } from "../Actions/stepActions";
+import { activateTool, isToolPressed, toolGroups, toolTitle } from "./toolRegistry";
 import { useSelectionOperations } from "./useSelectionOperations";
 import { useToolLogic } from "./useToolLogic";
+import { useToolShortcuts } from "./useToolShortcuts";
 
 import GFormInput from "@/components/BaseComponents/Form/GFormInput.vue";
 import GButton from "@/components/BaseComponents/GButton.vue";
 import GButtonGroup from "@/components/BaseComponents/GButtonGroup.vue";
 import ColorSelector from "@/components/Workflow/Editor/Comments/ColorSelector.vue";
+import ToolIcon from "@/components/Workflow/Editor/Tools/ToolIcon.vue";
 
-const { toolbarStore, undoRedoStore, commentStore, workflowId } = useWorkflowStores();
-const { snapActive, currentTool } = toRefs(toolbarStore);
+const stores = useWorkflowStores();
+const { toolbarStore, undoRedoStore, commentStore } = stores;
 
 const { commentOptions } = toolbarStore;
 const { toolbarVisible } = storeToRefs(toolbarStore);
 
-const snapButtonTitle = computed(() => {
-    if (snapActive.value) {
-        return "Deactivate snapping (Ctrl + 2)";
-    } else {
-        return "Activate snapping (Ctrl + 2)";
-    }
-});
-
-function onClickPointer() {
-    currentTool.value = "pointer";
-}
-
-function onClickBoxSelect() {
-    toolbarStore.boxSelectMode = "add";
-    currentTool.value = "boxSelect";
-}
-
-function onCommentToolClick(comment: CommentTool) {
-    currentTool.value = comment;
-}
+useToolShortcuts(toolGroups.flat(), (descriptor) => activateTool(descriptor, stores));
 
 watch(
     () => toolbarStore.currentTool,
@@ -136,167 +103,31 @@ function onRemoveAllFreehand() {
 
 useToolLogic();
 
-const { ctrl_1, ctrl_2, ctrl_3, ctrl_4, ctrl_5, ctrl_6, ctrl_7, ctrl_8, ctrl_9 } = useMagicKeys();
-
-whenever(ctrl_1!, () => (toolbarStore.currentTool = "pointer"));
-whenever(ctrl_2!, () => (toolbarStore.snapActive = !toolbarStore.snapActive));
-whenever(ctrl_3!, () => (toolbarStore.currentTool = "textComment"));
-whenever(ctrl_4!, () => (toolbarStore.currentTool = "markdownComment"));
-whenever(ctrl_5!, () => (toolbarStore.currentTool = "frameComment"));
-whenever(ctrl_6!, () => (toolbarStore.currentTool = "freehandComment"));
-whenever(ctrl_7!, () => (toolbarStore.currentTool = "freehandEraser"));
-whenever(ctrl_8!, () => (toolbarStore.currentTool = "boxSelect"));
-whenever(ctrl_9!, () => autoLayout());
-
-const toggleVisibilityButtonTitle = computed(() => {
-    if (toolbarVisible.value) {
-        return "hide Toolbar";
-    } else {
-        return "show Toolbar";
-    }
-});
+const toggleVisibilityButtonTitle = computed(() => (toolbarVisible.value ? "Hide Toolbar" : "Show Toolbar"));
 
 const { anySelected, selectedCountText, deleteSelection, deselectAll, duplicateSelection } = useSelectionOperations();
-
-function autoLayout() {
-    undoRedoStore.applyAction(new AutoLayoutAction(workflowId));
-}
 </script>
 
 <template>
     <div class="workflow-editor-toolbar">
         <div class="tools">
             <template v-if="toolbarVisible">
-                <GButtonGroup vertical>
+                <GButtonGroup v-for="(group, index) in toolGroups" :key="index" vertical>
                     <GButton
+                        v-for="descriptor in group"
+                        :key="descriptor.name"
                         tooltip
                         tooltip-placement="right"
                         outline
                         color="blue"
                         class="button"
-                        data-tool="pointer"
-                        title="Pointer Tool (Ctrl + 1)"
-                        :pressed="currentTool === 'pointer'"
-                        @click="onClickPointer">
-                        <FontAwesomeIcon :icon="faMousePointer" size="lg" />
-                    </GButton>
-                    <GButton
-                        v-model:pressed="snapActive"
-                        tooltip
-                        tooltip-placement="right"
-                        outline
-                        color="blue"
-                        class="button"
-                        data-tool="toggle_snap"
-                        :title="snapButtonTitle">
-                        <FontAwesomeIcon :icon="faMagnet" size="lg" />
+                        :data-tool="descriptor.name"
+                        :title="toolTitle(descriptor, isToolPressed(descriptor, stores))"
+                        :pressed="isToolPressed(descriptor, stores)"
+                        @click="activateTool(descriptor, stores)">
+                        <ToolIcon :icon="descriptor.icon" />
                     </GButton>
                 </GButtonGroup>
-
-                <GButtonGroup vertical>
-                    <GButton
-                        tooltip
-                        tooltip-placement="right"
-                        outline
-                        color="blue"
-                        class="button font-weight-bold"
-                        data-tool="text_comment"
-                        title="Text comment (Ctrl + 3)"
-                        :pressed="currentTool === 'textComment'"
-                        @click="() => onCommentToolClick('textComment')">
-                        <span class="icon-t">T</span>
-                    </GButton>
-                    <GButton
-                        tooltip
-                        tooltip-placement="right"
-                        outline
-                        color="blue"
-                        class="button"
-                        data-tool="markdown_comment"
-                        title="Markdown comment (Ctrl + 4)"
-                        :pressed="currentTool === 'markdownComment'"
-                        @click="() => onCommentToolClick('markdownComment')">
-                        <FontAwesomeIcon :icon="faMarkdown" size="lg" />
-                    </GButton>
-                    <GButton
-                        tooltip
-                        tooltip-placement="right"
-                        outline
-                        color="blue"
-                        class="button"
-                        data-tool="frame_comment"
-                        title="Frame comment (Ctrl + 5)"
-                        :pressed="currentTool === 'frameComment'"
-                        @click="() => onCommentToolClick('frameComment')">
-                        <FontAwesomeIcon :icon="faObjectGroup" size="lg" />
-                    </GButton>
-                    <GButton
-                        tooltip
-                        tooltip-placement="right"
-                        outline
-                        color="blue"
-                        class="button"
-                        data-tool="output_comment"
-                        title="Output comment"
-                        :pressed="currentTool === 'outputComment'"
-                        @click="() => onCommentToolClick('outputComment')">
-                        <FontAwesomeIcon :icon="faImage" size="lg" />
-                    </GButton>
-                </GButtonGroup>
-
-                <GButtonGroup vertical>
-                    <GButton
-                        tooltip
-                        tooltip-placement="right"
-                        outline
-                        color="blue"
-                        title="Freehand Pen (Ctrl + 6)"
-                        data-tool="freehand_pen"
-                        :pressed="currentTool === 'freehandComment'"
-                        class="button"
-                        @click="() => onCommentToolClick('freehandComment')">
-                        <FontAwesomeIcon :icon="faPen" size="lg" />
-                    </GButton>
-                    <GButton
-                        tooltip
-                        tooltip-placement="right"
-                        outline
-                        color="blue"
-                        title="Freehand Eraser (Ctrl + 7)"
-                        data-tool="freehand_eraser"
-                        :pressed="currentTool === 'freehandEraser'"
-                        class="button"
-                        @click="() => onCommentToolClick('freehandEraser')">
-                        <FontAwesomeIcon :icon="faEraser" size="lg" />
-                    </GButton>
-                </GButtonGroup>
-
-                <GButton
-                    tooltip
-                    tooltip-placement="right"
-                    outline
-                    color="blue"
-                    title="Box Select (Ctrl + 8)"
-                    data-tool="box_select"
-                    :pressed="currentTool === 'boxSelect'"
-                    class="button"
-                    @click="onClickBoxSelect">
-                    <SquareDashed />
-                </GButton>
-
-                <GButton
-                    id="auto-layout-button"
-                    tooltip
-                    tooltip-placement="right"
-                    outline
-                    color="blue"
-                    title="Auto Layout (Ctrl + 9)"
-                    data-tool="auto_layout"
-                    class="button"
-                    variant="outline-primary"
-                    @click="autoLayout">
-                    <Workflow />
-                </GButton>
             </template>
 
             <GButton
@@ -433,7 +264,7 @@ function autoLayout() {
                 </GButton>
             </div>
 
-            <div v-if="currentTool === 'boxSelect'" class="option buttons">
+            <div v-if="toolbarStore.currentTool === 'boxSelect'" class="option buttons">
                 <GButtonGroup>
                     <GButton
                         :pressed="toolbarStore.boxSelectMode === 'add'"
@@ -592,9 +423,5 @@ function autoLayout() {
 
 .color-selector {
     position: relative;
-}
-
-.icon-t {
-    font-size: 1.2rem;
 }
 </style>

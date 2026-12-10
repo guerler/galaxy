@@ -32,12 +32,12 @@ import SnapDistanceOption from "./Options/SnapDistanceOption.vue";
 import TextSizeOption from "./Options/TextSizeOption.vue";
 import TextStyleOption from "./Options/TextStyleOption.vue";
 
-export type ToolIcon = IconDefinition | Component | string;
+export type ToolIconSource = IconDefinition | Component | string;
 
 interface BaseToolDescriptor {
     name: string;
     title: string;
-    icon: ToolIcon;
+    icon: ToolIconSource;
     shortcut?: number;
 }
 
@@ -90,53 +90,53 @@ export const toolGroups: ToolDescriptor[][] = [
         {
             kind: "mode",
             tool: "textComment",
-            behaviour: textCommentBehaviour,
             name: "text_comment",
             title: "Text comment",
             icon: "T",
             shortcut: 3,
             options: [SnapDistanceOption, TextStyleOption, ColorOption, TextSizeOption],
+            behaviour: textCommentBehaviour,
         },
         {
             kind: "mode",
             tool: "markdownComment",
-            behaviour: markdownCommentBehaviour,
             name: "markdown_comment",
             title: "Markdown comment",
             icon: faMarkdown,
             shortcut: 4,
             options: [SnapDistanceOption, ColorOption],
+            behaviour: markdownCommentBehaviour,
         },
         {
             kind: "mode",
             tool: "frameComment",
-            behaviour: frameCommentBehaviour,
             name: "frame_comment",
             title: "Frame comment",
             icon: faObjectGroup,
             shortcut: 5,
             options: [SnapDistanceOption, ColorOption],
+            behaviour: frameCommentBehaviour,
         },
         {
             kind: "mode",
             tool: "outputComment",
-            behaviour: outputCommentBehaviour,
             name: "output_comment",
             title: "Output comment",
             icon: faImage,
             options: [SnapDistanceOption],
+            behaviour: outputCommentBehaviour,
         },
     ],
     [
         {
             kind: "mode",
             tool: "freehandComment",
-            behaviour: freehandBehaviour,
             name: "freehand_pen",
             title: "Freehand Pen",
             icon: faPen,
             shortcut: 6,
             options: [ColorOption, FreehandStrokeOptions, RemoveFreehandOption],
+            behaviour: freehandBehaviour,
         },
         {
             kind: "mode",
@@ -152,12 +152,12 @@ export const toolGroups: ToolDescriptor[][] = [
         {
             kind: "mode",
             tool: "boxSelect",
-            behaviour: boxSelectBehaviour,
             name: "box_select",
             title: "Box Select",
             icon: SquareDashed,
             shortcut: 8,
             options: [BoxSelectModeOption],
+            behaviour: boxSelectBehaviour,
         },
     ],
     [
@@ -179,9 +179,6 @@ export function toolTitle(descriptor: ToolDescriptor, active?: boolean): string 
 
 export function activateTool(descriptor: ToolDescriptor, stores: WorkflowStores) {
     if (descriptor.kind === "mode") {
-        if (descriptor.tool === "boxSelect") {
-            stores.toolbarStore.boxSelectMode = "add";
-        }
         stores.toolbarStore.currentTool = descriptor.tool;
     } else if (descriptor.kind === "toggle") {
         descriptor.toggle(stores);
@@ -200,9 +197,11 @@ export function isToolPressed(descriptor: ToolDescriptor, stores: WorkflowStores
     return pressed;
 }
 
-export const modeTools: ModeToolDescriptor[] = toolGroups
-    .flat()
-    .filter((descriptor): descriptor is ModeToolDescriptor => descriptor.kind === "mode");
+export const tools: ToolDescriptor[] = toolGroups.flat();
+
+export const modeTools: ModeToolDescriptor[] = tools.filter(
+    (descriptor): descriptor is ModeToolDescriptor => descriptor.kind === "mode",
+);
 
 export function toolOptions(tool: EditorTool): Component[] {
     return modeTools.find((descriptor) => descriptor.tool === tool)?.options ?? [];

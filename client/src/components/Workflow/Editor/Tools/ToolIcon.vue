@@ -3,13 +3,13 @@ import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { type Component, computed } from "vue";
 
-import type { ToolIcon } from "./toolRegistry";
+import type { ToolIconSource } from "./toolRegistry";
 
 const props = defineProps<{
-    icon: ToolIcon;
+    icon: ToolIconSource;
 }>();
 
-function isIconDefinition(icon: ToolIcon): icon is IconDefinition {
+function isIconDefinition(icon: ToolIconSource): icon is IconDefinition {
     return typeof icon === "object" && "iconName" in icon && "prefix" in icon;
 }
 

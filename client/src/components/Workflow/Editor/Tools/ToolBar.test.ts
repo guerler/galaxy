@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { useWorkflowEditorToolbarStore } from "@/stores/workflowEditorToolbarStore";
 
-import { toolGroups, toolTitle } from "./toolRegistry";
+import { tools, toolTitle } from "./toolRegistry";
 
 import ToolBar from "./ToolBar.vue";
 
@@ -71,7 +71,7 @@ describe("ToolBar", () => {
 
     it("renders one button per registered tool with its title", () => {
         const { wrapper } = mountToolBar();
-        toolGroups.flat().forEach((descriptor) => {
+        tools.forEach((descriptor) => {
             const button = wrapper.get(`[data-tool='${descriptor.name}']`);
             expect(button.attributes("data-title")).toBe(toolTitle(descriptor, false));
         });

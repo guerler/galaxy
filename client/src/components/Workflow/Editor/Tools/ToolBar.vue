@@ -6,7 +6,7 @@ import { computed } from "vue";
 
 import { useWorkflowStores } from "@/composables/workflowStores";
 
-import { activateTool, isToolPressed, toolGroups, toolOptions, toolTitle } from "./toolRegistry";
+import { activateTool, isToolPressed, toolGroups, toolOptions, tools, toolTitle } from "./toolRegistry";
 import { useToolLogic } from "./useToolLogic";
 import { useToolShortcuts } from "./useToolShortcuts";
 
@@ -20,7 +20,7 @@ const { toolbarStore } = stores;
 
 const { toolbarVisible } = storeToRefs(toolbarStore);
 
-useToolShortcuts(toolGroups.flat(), (descriptor) => activateTool(descriptor, stores));
+useToolShortcuts(tools, (descriptor) => activateTool(descriptor, stores));
 
 useToolLogic(stores);
 
@@ -71,8 +71,6 @@ const activeOptions = computed(() => toolOptions(toolbarStore.currentTool));
 </template>
 
 <style scoped lang="scss">
-@import "@/style/scss/theme/blue.scss";
-
 .workflow-editor-toolbar {
     position: absolute;
     top: 0;
@@ -95,16 +93,6 @@ const activeOptions = computed(() => toolOptions(toolbarStore.currentTool));
             place-items: center;
             height: 2.25rem;
             width: 2.25rem;
-        }
-
-        &:deep(.btn-outline-primary) {
-            &:not(.active) {
-                background-color: $workflow-editor-bg;
-
-                &:hover {
-                    background-color: $brand-primary;
-                }
-            }
         }
     }
 

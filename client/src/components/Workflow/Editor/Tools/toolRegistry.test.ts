@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { toolGroups, toolTitle } from "./toolRegistry";
+import { tools, toolTitle } from "./toolRegistry";
 import { isEditableElement } from "./useToolShortcuts";
 
-const descriptors = toolGroups.flat();
+const descriptors = tools;
 
 describe("toolRegistry", () => {
     it("has unique names and shortcuts", () => {

@@ -21,7 +21,10 @@ export function useToolLogic(stores: WorkflowStores) {
 
     watch(
         () => toolbarStore.currentTool,
-        (_tool, previousTool) => behaviours.get(previousTool)?.deactivate?.(),
+        (tool, previousTool) => {
+            behaviours.get(previousTool)?.deactivate?.();
+            behaviours.get(tool)?.activate?.();
+        },
         { flush: "sync" },
     );
 

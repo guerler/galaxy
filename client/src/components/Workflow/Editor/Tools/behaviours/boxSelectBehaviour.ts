@@ -55,6 +55,9 @@ export const boxSelectBehaviour: ToolBehaviourFactory = ({
     }
 
     return {
+        activate() {
+            toolbarStore.boxSelectMode = "add";
+        },
         pointerDown(position) {
             start = position;
         },

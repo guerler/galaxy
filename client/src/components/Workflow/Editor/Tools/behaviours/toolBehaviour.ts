@@ -4,6 +4,7 @@ import { vecMax, vecMin, vecSubtract, type Vector } from "@/utils/geometry";
 export type WorkflowStores = ReturnType<typeof useWorkflowStores>;
 
 export interface ToolBehaviour {
+    activate?: () => void;
     pointerDown?: (position: Vector) => void;
     pointerMove?: (position: Vector) => void;
     pointerUp?: (position: Vector) => void;

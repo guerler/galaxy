@@ -18,21 +18,19 @@ export type CommentTool =
     | "freehandComment"
     | "freehandEraser";
 export type EditorTool = "pointer" | "boxSelect" | CommentTool;
-export type InputCatcherEventType =
-    | "pointerdown"
-    | "pointerup"
-    | "pointermove"
-    | "pointerleave"
-    | "temporarilyDisabled";
+export type InputCatcherPointerEventType = "pointerdown" | "pointerup" | "pointermove" | "pointerleave";
+
+export type InputCatcherEvent =
+    | { type: InputCatcherPointerEventType; position: [number, number] }
+    | { type: "interrupt" };
+
+export type InputCatcherEventType = InputCatcherEvent["type"];
+
+type InputCatcherCallback<T extends InputCatcherEventType> = (event: Extract<InputCatcherEvent, { type: T }>) => void;
 
 interface InputCatcherEventListener {
     type: InputCatcherEventType;
     callback: (event: InputCatcherEvent) => void;
-}
-
-export interface InputCatcherEvent {
-    type: InputCatcherEventType;
-    position: [number, number];
 }
 
 export type WorkflowEditorToolbarStore = ReturnType<typeof useWorkflowEditorToolbarStore>;
@@ -67,10 +65,10 @@ export const useWorkflowEditorToolbarStore = defineScopedStore("workflowEditorTo
         };
     }
 
-    function onInputCatcherEvent(type: InputCatcherEventType, callback: InputCatcherEventListener["callback"]) {
+    function onInputCatcherEvent<T extends InputCatcherEventType>(type: T, callback: InputCatcherCallback<T>) {
         const listener = {
             type,
-            callback,
+            callback: callback as InputCatcherEventListener["callback"],
         };
 
         inputCatcherEventListeners.add(listener);
@@ -82,18 +80,13 @@ export const useWorkflowEditorToolbarStore = defineScopedStore("workflowEditorTo
         }
     }
 
-    onInputCatcherEvent("pointerdown", () => (inputCatcherPressed.value = true));
-    onInputCatcherEvent("pointerup", () => (inputCatcherPressed.value = false));
-    onInputCatcherEvent("temporarilyDisabled", () => (inputCatcherPressed.value = false));
-
-    watch(
-        () => inputCatcherActive.value,
-        () => {
-            if (!inputCatcherActive.value) {
-                inputCatcherPressed.value = false;
+    function emitInputCatcherEvent(event: InputCatcherEvent) {
+        inputCatcherEventListeners.forEach((listener) => {
+            if (listener.type === event.type) {
+                listener.callback(event);
             }
-        },
-    );
+        });
+    }
 
     const { shift, space, alt, ctrl } = useMagicKeys();
     const modifierPressed = computed(() => shift?.value || space?.value || alt?.value || ctrl?.value);
@@ -101,13 +94,19 @@ export const useWorkflowEditorToolbarStore = defineScopedStore("workflowEditorTo
 
     const inputCatcherEnabled = computed(() => !modifierPressed.value && !inputCatcherTemporarilyDisabled.value);
 
-    function emitInputCatcherEvent(type: InputCatcherEventType, event: InputCatcherEvent) {
-        inputCatcherEventListeners.forEach((listener) => {
-            if (listener.type === type) {
-                listener.callback(event);
+    watch(
+        () => inputCatcherActive.value && inputCatcherEnabled.value,
+        (receivingInput) => {
+            if (!receivingInput) {
+                emitInputCatcherEvent({ type: "interrupt" });
             }
-        });
-    }
+        },
+        { flush: "sync" },
+    );
+
+    onInputCatcherEvent("pointerdown", () => (inputCatcherPressed.value = true));
+    onInputCatcherEvent("pointerup", () => (inputCatcherPressed.value = false));
+    onInputCatcherEvent("interrupt", () => (inputCatcherPressed.value = false));
 
     return {
         toolbarVisible,

@@ -16,18 +16,37 @@ describe("workflowEditorToolbarStore", () => {
         toolbarStore.onInputCatcherEvent("pointerdown", (e) => receivedEvents.push(e));
         toolbarStore.onInputCatcherEvent("pointerup", (e) => receivedEvents.push(e));
         toolbarStore.onInputCatcherEvent("pointermove", (e) => receivedEvents.push(e));
-        toolbarStore.onInputCatcherEvent("temporarilyDisabled", (e) => receivedEvents.push(e));
+        toolbarStore.onInputCatcherEvent("interrupt", (e) => receivedEvents.push(e));
 
-        toolbarStore.emitInputCatcherEvent("pointerdown", { type: "pointerdown", position: [100, 200] });
-        expect(receivedEvents.length).toBe(1);
-        expect(receivedEvents[0]?.position).toEqual([100, 200]);
+        toolbarStore.emitInputCatcherEvent({ type: "pointerdown", position: [100, 200] });
+        expect(receivedEvents).toEqual([{ type: "pointerdown", position: [100, 200] }]);
 
-        toolbarStore.emitInputCatcherEvent("pointermove", { type: "pointermove", position: [0, 0] });
-        toolbarStore.emitInputCatcherEvent("pointerup", { type: "pointerup", position: [0, 0] });
-        toolbarStore.emitInputCatcherEvent("temporarilyDisabled", { type: "temporarilyDisabled", position: [0, 0] });
+        toolbarStore.emitInputCatcherEvent({ type: "pointermove", position: [0, 0] });
+        toolbarStore.emitInputCatcherEvent({ type: "pointerup", position: [0, 0] });
+        toolbarStore.emitInputCatcherEvent({ type: "interrupt" });
 
-        expect(receivedEvents[1]?.type).toBe("pointermove");
-        expect(receivedEvents[2]?.type).toBe("pointerup");
-        expect(receivedEvents[3]?.type).toBe("temporarilyDisabled");
+        expect(receivedEvents.map((event) => event.type)).toEqual([
+            "pointerdown",
+            "pointermove",
+            "pointerup",
+            "interrupt",
+        ]);
+    });
+
+    it("activates the input catcher for tools and interrupts input when it stops receiving it", () => {
+        const toolbarStore = useWorkflowEditorToolbarStore("mock-workflow-id");
+        const interrupts: InputCatcherEvent[] = [];
+        toolbarStore.onInputCatcherEvent("interrupt", (e) => interrupts.push(e));
+
+        expect(toolbarStore.inputCatcherActive).toBe(false);
+        toolbarStore.currentTool = "freehandComment";
+        expect(toolbarStore.inputCatcherActive).toBe(true);
+
+        toolbarStore.emitInputCatcherEvent({ type: "pointerdown", position: [0, 0] });
+        expect(toolbarStore.inputCatcherPressed).toBe(true);
+
+        toolbarStore.inputCatcherTemporarilyDisabled = true;
+        expect(interrupts).toHaveLength(1);
+        expect(toolbarStore.inputCatcherPressed).toBe(false);
     });
 });

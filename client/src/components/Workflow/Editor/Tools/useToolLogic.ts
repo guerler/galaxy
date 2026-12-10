@@ -29,5 +29,5 @@ export function useToolLogic(stores: WorkflowStores) {
     toolbarStore.onInputCatcherEvent("pointermove", ({ position }) => activeBehaviour()?.pointerMove?.(position));
     toolbarStore.onInputCatcherEvent("pointerup", ({ position }) => activeBehaviour()?.pointerUp?.(position));
     toolbarStore.onInputCatcherEvent("pointerleave", () => activeBehaviour()?.interrupt?.());
-    toolbarStore.onInputCatcherEvent("temporarilyDisabled", () => activeBehaviour()?.interrupt?.());
+    toolbarStore.onInputCatcherEvent("interrupt", () => activeBehaviour()?.interrupt?.());
 }

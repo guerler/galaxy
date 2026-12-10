@@ -88,8 +88,8 @@ describe("useToolLogic", () => {
     it("routes input to the active tool and commits an unfinished comment when the tool changes", () => {
         useToolLogic(stores);
         stores.toolbarStore.currentTool = "frameComment";
-        stores.toolbarStore.emitInputCatcherEvent("pointerdown", { type: "pointerdown", position: [0, 0] });
-        stores.toolbarStore.emitInputCatcherEvent("pointermove", { type: "pointermove", position: [30, 30] });
+        stores.toolbarStore.emitInputCatcherEvent({ type: "pointerdown", position: [0, 0] });
+        stores.toolbarStore.emitInputCatcherEvent({ type: "pointermove", position: [30, 30] });
         expect(stores.commentStore.comments[0]?.type).toBe("frame");
         expect(stores.undoRedoStore.undoStackLength).toBe(0);
 

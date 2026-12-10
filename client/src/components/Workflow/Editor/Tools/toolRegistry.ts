@@ -16,6 +16,14 @@ import type { EditorTool } from "@/stores/workflowEditorToolbarStore";
 
 import { AutoLayoutAction } from "../Actions/stepActions";
 
+import BoxSelectModeOption from "./Options/BoxSelectModeOption.vue";
+import ColorOption from "./Options/ColorOption.vue";
+import FreehandStrokeOptions from "./Options/FreehandStrokeOptions.vue";
+import RemoveFreehandOption from "./Options/RemoveFreehandOption.vue";
+import SnapDistanceOption from "./Options/SnapDistanceOption.vue";
+import TextSizeOption from "./Options/TextSizeOption.vue";
+import TextStyleOption from "./Options/TextStyleOption.vue";
+
 export type WorkflowStores = ReturnType<typeof useWorkflowStores>;
 
 export type ToolIcon = IconDefinition | Component | string;
@@ -30,6 +38,7 @@ interface BaseToolDescriptor {
 export interface ModeToolDescriptor extends BaseToolDescriptor {
     kind: "mode";
     tool: EditorTool;
+    options: Component[];
 }
 
 export interface ToggleToolDescriptor extends BaseToolDescriptor {
@@ -48,7 +57,15 @@ export type ToolDescriptor = ModeToolDescriptor | ToggleToolDescriptor | ActionT
 
 export const toolGroups: ToolDescriptor[][] = [
     [
-        { kind: "mode", tool: "pointer", name: "pointer", title: "Pointer Tool", icon: faMousePointer, shortcut: 1 },
+        {
+            kind: "mode",
+            tool: "pointer",
+            name: "pointer",
+            title: "Pointer Tool",
+            icon: faMousePointer,
+            shortcut: 1,
+            options: [SnapDistanceOption],
+        },
         {
             kind: "toggle",
             name: "toggle_snap",
@@ -63,7 +80,15 @@ export const toolGroups: ToolDescriptor[][] = [
         },
     ],
     [
-        { kind: "mode", tool: "textComment", name: "text_comment", title: "Text comment", icon: "T", shortcut: 3 },
+        {
+            kind: "mode",
+            tool: "textComment",
+            name: "text_comment",
+            title: "Text comment",
+            icon: "T",
+            shortcut: 3,
+            options: [SnapDistanceOption, TextStyleOption, ColorOption, TextSizeOption],
+        },
         {
             kind: "mode",
             tool: "markdownComment",
@@ -71,6 +96,7 @@ export const toolGroups: ToolDescriptor[][] = [
             title: "Markdown comment",
             icon: faMarkdown,
             shortcut: 4,
+            options: [SnapDistanceOption, ColorOption],
         },
         {
             kind: "mode",
@@ -79,8 +105,16 @@ export const toolGroups: ToolDescriptor[][] = [
             title: "Frame comment",
             icon: faObjectGroup,
             shortcut: 5,
+            options: [SnapDistanceOption, ColorOption],
         },
-        { kind: "mode", tool: "outputComment", name: "output_comment", title: "Output comment", icon: faImage },
+        {
+            kind: "mode",
+            tool: "outputComment",
+            name: "output_comment",
+            title: "Output comment",
+            icon: faImage,
+            options: [SnapDistanceOption],
+        },
     ],
     [
         {
@@ -90,6 +124,7 @@ export const toolGroups: ToolDescriptor[][] = [
             title: "Freehand Pen",
             icon: faPen,
             shortcut: 6,
+            options: [ColorOption, FreehandStrokeOptions, RemoveFreehandOption],
         },
         {
             kind: "mode",
@@ -98,9 +133,20 @@ export const toolGroups: ToolDescriptor[][] = [
             title: "Freehand Eraser",
             icon: faEraser,
             shortcut: 7,
+            options: [RemoveFreehandOption],
         },
     ],
-    [{ kind: "mode", tool: "boxSelect", name: "box_select", title: "Box Select", icon: SquareDashed, shortcut: 8 }],
+    [
+        {
+            kind: "mode",
+            tool: "boxSelect",
+            name: "box_select",
+            title: "Box Select",
+            icon: SquareDashed,
+            shortcut: 8,
+            options: [BoxSelectModeOption],
+        },
+    ],
     [
         {
             kind: "action",
@@ -139,4 +185,9 @@ export function isToolPressed(descriptor: ToolDescriptor, stores: WorkflowStores
         pressed = descriptor.isActive(stores);
     }
     return pressed;
+}
+
+export function toolOptions(tool: EditorTool): Component[] {
+    const descriptor = toolGroups.flat().find((entry) => entry.kind === "mode" && entry.tool === tool);
+    return descriptor?.kind === "mode" ? descriptor.options : [];
 }

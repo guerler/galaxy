@@ -93,4 +93,42 @@ describe("ToolBar", () => {
         expect(toolbarStore.snapActive).toBe(!snapActive);
         expect(wrapper.get("[data-tool='auto_layout']").attributes("aria-pressed")).toBeUndefined();
     });
+
+    it("shows only the options the active tool lists", async () => {
+        const { wrapper, toolbarStore } = mountToolBar();
+        const shown = async (tool: typeof toolbarStore.currentTool) => {
+            toolbarStore.currentTool = tool;
+            await wrapper.vm.$nextTick();
+            return {
+                color: wrapper.find(".color-selector").exists(),
+                fontSize: wrapper.find("[data-option='font-size']").exists(),
+                removeFreehand: wrapper.find("[data-option='remove-freehand']").exists(),
+                selectMode: wrapper.find("[data-option='select-mode-add']").exists(),
+            };
+        };
+        expect(await shown("textComment")).toEqual({
+            color: true,
+            fontSize: true,
+            removeFreehand: false,
+            selectMode: false,
+        });
+        expect(await shown("outputComment")).toEqual({
+            color: false,
+            fontSize: false,
+            removeFreehand: false,
+            selectMode: false,
+        });
+        expect(await shown("freehandEraser")).toEqual({
+            color: false,
+            fontSize: false,
+            removeFreehand: true,
+            selectMode: false,
+        });
+        expect(await shown("boxSelect")).toEqual({
+            color: false,
+            fontSize: false,
+            removeFreehand: false,
+            selectMode: true,
+        });
+    });
 });

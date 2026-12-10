@@ -7,6 +7,9 @@ import type { Rectangle } from "@/utils/geometry";
 import { defineScopedStore } from "./scopedStore";
 import type { WorkflowCommentColor } from "./workflowEditorCommentStore";
 
+export const SNAP_DISTANCES = [10, 20, 50, 100, 200] as const;
+export type SnapDistance = (typeof SNAP_DISTANCES)[number];
+
 export type CommentTool =
     | "textComment"
     | "markdownComment"
@@ -39,7 +42,7 @@ export const useWorkflowEditorToolbarStore = defineScopedStore("workflowEditorTo
     const currentTool = ref<EditorTool>("pointer");
     const inputCatcherActive = ref<boolean>(false);
     const inputCatcherEventListeners = new Set<InputCatcherEventListener>();
-    const snapDistance = ref<10 | 20 | 50 | 100 | 200>(10);
+    const snapDistance = ref<SnapDistance>(10);
     const toolbarVisible = useUserLocalStorage("workflow-editor-toolbar-visible", true);
     const boxSelectMode = ref<"add" | "remove">("add");
     const boxSelectRect = ref<Rectangle>({ x: 0, y: 0, width: 0, height: 0 });

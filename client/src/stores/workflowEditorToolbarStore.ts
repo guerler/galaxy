@@ -7,7 +7,13 @@ import type { Rectangle } from "@/utils/geometry";
 import { defineScopedStore } from "./scopedStore";
 import type { WorkflowCommentColor } from "./workflowEditorCommentStore";
 
-export type CommentTool = "textComment" | "markdownComment" | "frameComment" | "freehandComment" | "freehandEraser";
+export type CommentTool =
+    | "textComment"
+    | "markdownComment"
+    | "frameComment"
+    | "outputComment"
+    | "freehandComment"
+    | "freehandEraser";
 export type EditorTool = "pointer" | "boxSelect" | CommentTool;
 export type InputCatcherEventType =
     | "pointerdown"

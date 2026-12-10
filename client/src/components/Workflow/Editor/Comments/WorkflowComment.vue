@@ -17,6 +17,7 @@ import {
 import FrameComment from "./FrameComment.vue";
 import FreehandComment from "./FreehandComment.vue";
 import MarkdownComment from "./MarkdownComment.vue";
+import OutputComment from "./OutputComment.vue";
 import TextComment from "./TextComment.vue";
 
 const props = defineProps<{
@@ -130,6 +131,17 @@ function toggleSelect(e: MouseEvent) {
             @pan-by="onPan"
             @remove="onRemove"
             @set-color="onSetColor" />
+        <OutputComment
+            v-else-if="props.comment.type === 'output'"
+            :comment="props.comment"
+            :scale="props.scale"
+            :readonly="props.readonly"
+            :root-offset="props.rootOffset"
+            @change="onUpdateData"
+            @resize="onResize"
+            @move="onMove"
+            @pan-by="onPan"
+            @remove="onRemove" />
         <FreehandComment v-else-if="props.comment.type === 'freehand'" :comment="props.comment" @remove="onRemove" />
     </div>
 </template>

@@ -5,6 +5,7 @@ import {
     faChevronUp,
     faClone,
     faEraser,
+    faImage,
     faMagnet,
     faMousePointer,
     faObjectGroup,
@@ -228,6 +229,18 @@ function autoLayout() {
                         :pressed="currentTool === 'frameComment'"
                         @click="() => onCommentToolClick('frameComment')">
                         <FontAwesomeIcon :icon="faObjectGroup" size="lg" />
+                    </GButton>
+                    <GButton
+                        tooltip
+                        tooltip-placement="right"
+                        outline
+                        color="blue"
+                        class="button"
+                        data-tool="output_comment"
+                        title="Output comment"
+                        :pressed="currentTool === 'outputComment'"
+                        @click="() => onCommentToolClick('outputComment')">
+                        <FontAwesomeIcon :icon="faImage" size="lg" />
                     </GButton>
                 </GButtonGroup>
 

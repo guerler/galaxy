@@ -64,11 +64,20 @@ export interface FreehandWorkflowComment extends BaseWorkflowComment {
     };
 }
 
+export interface OutputWorkflowComment extends BaseWorkflowComment {
+    type: "output";
+    data: {
+        step: number | null;
+        output_name: string | null;
+    };
+}
+
 export type WorkflowComment =
     | TextWorkflowComment
     | FrameWorkflowComment
     | MarkdownWorkflowComment
-    | FreehandWorkflowComment;
+    | FreehandWorkflowComment
+    | OutputWorkflowComment;
 
 export type WorkflowCommentType = WorkflowComment["type"];
 
@@ -86,6 +95,7 @@ function assertCommentDataValid(
         markdown: () => hasKeys(commentData, ["text"]),
         frame: () => hasKeys(commentData, ["title"]),
         freehand: () => hasKeys(commentData, ["thickness", "line"]),
+        output: () => hasKeys(commentData, ["step", "output_name"]),
     });
 
     if (!valid) {

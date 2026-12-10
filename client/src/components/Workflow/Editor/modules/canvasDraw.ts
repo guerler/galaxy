@@ -6,6 +6,7 @@ import type {
     FrameWorkflowComment,
     FreehandWorkflowComment,
     MarkdownWorkflowComment,
+    OutputWorkflowComment,
     TextWorkflowComment,
 } from "@/stores/workflowEditorCommentStore";
 import type { useWorkflowStateStore } from "@/stores/workflowEditorStateStore";
@@ -49,7 +50,7 @@ export function getStepColor(step: Step, nodeColor: string, errorColor: string):
 
 export function drawBoxComments(
     ctx: CanvasRenderingContext2D,
-    comments: FrameWorkflowComment[] | TextWorkflowComment[] | MarkdownWorkflowComment[],
+    comments: FrameWorkflowComment[] | TextWorkflowComment[] | MarkdownWorkflowComment[] | OutputWorkflowComment[],
     lineWidth: number,
     defaultColor: string,
     colorFill = false,

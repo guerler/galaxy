@@ -77,5 +77,19 @@ class FreehandComment(BaseComment):
     data: FreehandCommentData
 
 
-class WorkflowCommentModel(RootModel[TextComment | MarkdownComment | FrameComment | FreehandComment]):
-    root: TextComment | MarkdownComment | FrameComment | FreehandComment = Field(..., discriminator="type")
+class OutputCommentData(BaseModel):
+    step: int | None = Field(
+        default=None, description="Order index of the Step (see WorkflowStep.id) whose output this Comment shows"
+    )
+    output_name: str | None = Field(default=None, description="Name of the Step output this Comment shows")
+
+
+class OutputComment(BaseComment):
+    type: Literal["output"]
+    data: OutputCommentData
+
+
+class WorkflowCommentModel(RootModel[TextComment | MarkdownComment | FrameComment | FreehandComment | OutputComment]):
+    root: TextComment | MarkdownComment | FrameComment | FreehandComment | OutputComment = Field(
+        ..., discriminator="type"
+    )

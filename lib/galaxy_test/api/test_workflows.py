@@ -2982,6 +2982,38 @@ steps:
         assert fh_c["thickness"] == 3
         assert len(fh_c["line"]) == 3
 
+    def test_output_comment_follows_reordered_step(self):
+        workflow = self.workflow_populator.load_workflow("test_output_comment")
+        input_1, input_2, tool = (workflow["steps"][key] for key in ("0", "1", "2"))
+        tool["id"], input_1["id"], input_2["id"] = 0, 1, 2
+        tool["input_connections"]["input1"]["id"] = 1
+        tool["input_connections"]["queries_0|input2"]["id"] = 2
+        workflow["steps"] = {"0": tool, "1": input_1, "2": input_2}
+        workflow["comments"] = [
+            {
+                "id": 0,
+                "type": "output",
+                "position": [600, 200],
+                "size": [200, 150],
+                "data": {"step": 0, "output_name": "out_file1"},
+            },
+            {
+                "id": 1,
+                "type": "output",
+                "position": [600, 400],
+                "size": [200, 150],
+                "data": {"step": 7, "output_name": "out_file1"},
+            },
+        ]
+        uploaded_workflow_id = self.workflow_populator.create_workflow(workflow)
+
+        native = self._download_workflow(uploaded_workflow_id)
+        tool_step = next(step for step in native["steps"].values() if step["tool_id"] == "cat1")
+        assert tool_step["id"] != 0
+        output_comments = sorted(native["comments"], key=lambda comment: comment["position"][1])
+        assert output_comments[0]["data"] == {"step": tool_step["id"], "output_name": "out_file1"}
+        assert output_comments[1]["data"] == {"step": None, "output_name": "out_file1"}
+
     def test_export_editor(self):
         uploaded_workflow_id = self.workflow_populator.simple_workflow("test_for_export")
         downloaded_workflow = self._download_workflow(uploaded_workflow_id, style="editor")

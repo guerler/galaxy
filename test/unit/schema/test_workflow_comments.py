@@ -38,3 +38,20 @@ def test_comment_color_accepts_named_color():
 def test_comment_color_rejects_unknown_value():
     with pytest.raises(ValidationError):
         WorkflowCommentModel.model_validate(_comment_dict(color="chartreuse"))
+
+
+def test_output_comment_accepts_step_output():
+    comment = WorkflowCommentModel.model_validate(
+        _comment_dict(type="output", data={"step": 2, "output_name": "out_file1"}, child_steps=None)
+    )
+
+    assert comment.root.type == "output"
+    assert comment.root.data.step == 2
+    assert comment.root.data.output_name == "out_file1"
+
+
+def test_output_comment_accepts_missing_step():
+    comment = WorkflowCommentModel.model_validate(_comment_dict(type="output", data={}, child_steps=None))
+
+    assert comment.root.data.step is None
+    assert comment.root.data.output_name is None

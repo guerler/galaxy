@@ -93,6 +93,14 @@ export function useToolLogic() {
                         title: "Frame",
                     },
                 }),
+                outputComment: () => ({
+                    ...baseComment,
+                    type: "output",
+                    data: {
+                        step: null,
+                        output_name: null,
+                    },
+                }),
                 freehandComment: () => ({
                     ...baseComment,
                     type: "freehand",

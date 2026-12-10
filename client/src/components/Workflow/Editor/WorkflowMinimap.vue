@@ -10,6 +10,7 @@ import type {
     FrameWorkflowComment,
     FreehandWorkflowComment,
     MarkdownWorkflowComment,
+    OutputWorkflowComment,
     TextWorkflowComment,
     WorkflowComment,
 } from "@/stores/workflowEditorCommentStore";
@@ -177,6 +178,7 @@ function renderMinimap() {
     const frameComments: FrameWorkflowComment[] = [];
     const markdownComments: MarkdownWorkflowComment[] = [];
     const textComments: TextWorkflowComment[] = [];
+    const outputComments: OutputWorkflowComment[] = [];
     const freehandComments: FreehandWorkflowComment[] = [];
 
     props.comments.forEach((comment) => {
@@ -184,6 +186,8 @@ function renderMinimap() {
             frameComments.push(comment);
         } else if (comment.type === "markdown") {
             markdownComments.push(comment);
+        } else if (comment.type === "output") {
+            outputComments.push(comment);
         } else if (comment.type === "text") {
             textComments.push(comment);
         } else {
@@ -213,6 +217,7 @@ function renderMinimap() {
     drawBoxComments(ctx, frameComments, 2 / canvasTransform.scaleX, colors.node, true);
     ctx.fillStyle = "white";
     drawBoxComments(ctx, markdownComments, 2 / canvasTransform.scaleX, colors.node);
+    drawBoxComments(ctx, outputComments, 2 / canvasTransform.scaleX, colors.node);
     ctx.fillStyle = "rgba(0, 0, 0, 0)";
     drawBoxComments(ctx, textComments, 1 / canvasTransform.scaleX, colors.node);
     stepsByColor.forEach((stepsForColor, color) => {

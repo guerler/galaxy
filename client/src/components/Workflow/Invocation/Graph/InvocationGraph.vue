@@ -11,10 +11,11 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { until } from "@vueuse/core";
 import { BCard, BCardBody, BCardHeader } from "bootstrap-vue";
 import { storeToRefs } from "pinia";
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, provide, ref, watch } from "vue";
 
 import type { StepJobSummary, WorkflowInvocationElementView } from "@/api/invocations";
 import type { StoredWorkflowDetailed } from "@/api/workflows";
+import { invocationOutputKey } from "@/components/Workflow/Editor/Comments/outputComment";
 import { useDatatypesMapper } from "@/composables/datatypesMapper";
 import { useInvocationGraph } from "@/composables/useInvocationGraph";
 import { useUid } from "@/composables/utils/uid";
@@ -76,12 +77,16 @@ const { datatypesMapper } = useDatatypesMapper();
 const workflowId = computed(() => props.workflow?.id);
 const workflowVersion = computed(() => props.workflow?.version);
 
+const invocation = computed(() => props.invocation);
+
 const { steps, storeId, loadInvocationGraph, loading } = useInvocationGraph(
-    computed(() => props.invocation),
+    invocation,
     computed(() => props.stepsJobsSummary),
     workflowId,
     workflowVersion,
 );
+
+provide(invocationOutputKey, { invocation, steps });
 
 onMounted(async () => {
     await until(loading).toBe(false);

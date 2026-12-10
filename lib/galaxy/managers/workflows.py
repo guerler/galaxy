@@ -1330,6 +1330,11 @@ class WorkflowContentsManager(UsesAnnotations):
             # Order the steps if possible
             attach_ordered_steps(workflow)
 
+        for comment in comments:
+            if comment.type == "output" and comment.data:
+                output_step = steps_by_external_id.get(comment.data.get("step"))
+                comment.data = {**comment.data, "step": output_step.order_index if output_step else None}
+
         return workflow, missing_tool_tups, input_errors
 
     def workflow_to_dict(

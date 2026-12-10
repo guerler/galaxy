@@ -169,7 +169,7 @@ export const useWorkflowSearchStore = defineScopedStore("WorkflowSearchStore", (
         });
 
         const commentSearchData: SearchData[] = commentStore.comments.flatMap((comment) => {
-            if (comment.type === "freehand") {
+            if (comment.type === "freehand" || comment.type === "output") {
                 return [];
             }
 

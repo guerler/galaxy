@@ -32,7 +32,7 @@
                     :filter="filter"
                     @filtered="filtered">
                     <template v-slot:cell(name)="{ item, toggleDetails }">
-                        <GLink class="font-weight-bold" @click.prevent="toggleDetails">
+                        <GLink class="font-weight-bold text-left" @click.prevent="toggleDetails">
                             <div v-if="!isLatest(item)">
                                 <BBadge variant="danger" class="mb-2"> Newer version available! </BBadge>
                             </div>

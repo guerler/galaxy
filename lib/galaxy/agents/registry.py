@@ -117,9 +117,11 @@ def build_default_registry(config=None) -> AgentRegistry:
         inference_config = getattr(config, "inference_services", {}) or {}
 
     def _is_enabled(agent_type: str) -> bool:
-        agent_cfg = inference_config.get(agent_type, {})
-        if isinstance(agent_cfg, dict):
-            return agent_cfg.get("enabled", True)
+        # Like every other setting, an agent's own block wins, then the default block.
+        for name in (agent_type, "default"):
+            block = inference_config.get(name)
+            if isinstance(block, dict) and "enabled" in block:
+                return block["enabled"]
         return True
 
     def _register_if_enabled(registry: AgentRegistry, agent_type: str, agent_class: type[BaseGalaxyAgent]):

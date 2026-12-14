@@ -430,6 +430,12 @@ class TestAgentUnitMocked:
         registry = build_default_registry(config)
         assert registry.is_registered("router")
 
+    def test_default_block_disables_agents(self):
+        config = mock.Mock()
+        config.inference_services = {"default": {"enabled": False}, "error_analysis": {"enabled": True}}
+        registry = build_default_registry(config)
+        assert set(registry.list_agents()) == {"router", "error_analysis"}
+
     def test_build_registry_no_config_registers_all(self):
         """Without config, all agents registered (backwards compat)."""
         registry = build_default_registry()

@@ -1,3 +1,8 @@
+from typing import (
+    cast,
+    TYPE_CHECKING,
+)
+
 import pytest
 
 from galaxy.exceptions import (
@@ -12,13 +17,16 @@ from galaxy.managers.inference import (
 )
 from galaxy.util.bunch import Bunch
 
+if TYPE_CHECKING:
+    from galaxy.config import GalaxyAppConfiguration
+
 
 def _user(user_id=1):
     return Bunch(id=user_id)
 
 
 def _governance(inference_services=None):
-    return InferenceGovernance(Bunch(inference_services=inference_services))
+    return InferenceGovernance(cast("GalaxyAppConfiguration", Bunch(inference_services=inference_services)))
 
 
 def test_service_config_cascade():
@@ -38,7 +46,7 @@ def test_rate_limit_counted_per_user_and_service():
     governance.check(_user(1), AGENT, "olit")
     with pytest.raises(TooManyRequestsException) as exc_info:
         governance.check(_user(1), PLUGIN, "olit")
-    assert 1 <= exc_info.value.retry_after <= 60
+    assert 1 <= (exc_info.value.retry_after or 0) <= 60
 
 
 def test_default_rate_limits():

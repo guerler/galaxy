@@ -6,6 +6,7 @@ import pytest
 from galaxy.datatypes.text import (
     GeoJson,
     Ipynb,
+    Json,
 )
 from .util import (
     get_input_files,
@@ -24,6 +25,13 @@ class TestIpynbSniffer(TestCase):
         with get_input_files("1.ipynb") as input_files:
             notebook = input_files[0]
             assert self.ipynb_sniffer.sniff(notebook) is True  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("content", ['{"a": [1, 2]}', json.dumps({"a": "x" * 60000})])
+def test_json_sniff_with_byte_order_mark(tmp_path, content):
+    path = tmp_path / "test.json"
+    path.write_text("\ufeff" + content, encoding="utf-8")
+    assert Json().sniff(str(path))
 
 
 def _set_geojson_meta(tmp_path, content):
@@ -232,4 +240,12 @@ def test_geojson_set_meta_property_name_length_limit(tmp_path):
     kept, skipped = "k" * GeoJson.MAX_PROPERTY_NAME_LEN, "s" * (GeoJson.MAX_PROPERTY_NAME_LEN + 1)
     metadata = _set_geojson_meta(tmp_path, {"type": "Feature", "geometry": None, "properties": {skipped: 1, kept: 2}})
     assert metadata.property_names == [kept]
+    assert metadata.property_types == ["int"]
+
+
+def test_geojson_set_meta_with_byte_order_mark(tmp_path):
+    content = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [0, 0]}, "properties": {"id": 1}}
+    metadata = _set_geojson_meta(tmp_path, "\ufeff" + json.dumps(content))
+    assert metadata.geometry_types == ["Point"]
+    assert metadata.property_names == ["id"]
     assert metadata.property_types == ["int"]

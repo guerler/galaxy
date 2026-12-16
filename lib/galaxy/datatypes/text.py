@@ -1,5 +1,6 @@
 """Clearing house for generic text datatypes that are not XML or tabular."""
 
+import codecs
 import gzip
 import json
 import logging
@@ -147,14 +148,14 @@ class Json(Text):
         if file_prefix.file_size < 50000 and not file_prefix.truncated:
             # If the file is small enough - don't guess just check.
             try:
-                item = json.loads(file_prefix.contents_header)
+                item = json.loads(file_prefix.contents_header.removeprefix("\ufeff"))
                 # exclude simple types, must set format in these cases
                 assert isinstance(item, (list, dict))
                 return True
             except Exception:
                 return False
         else:
-            start = file_prefix.string_io().read(100).strip()
+            start = file_prefix.string_io().read(100).removeprefix("\ufeff").strip()
             if start:
                 # simple types are valid JSON as well,
                 # but if necessary format has to be set explicitly
@@ -777,7 +778,7 @@ class GeoJson(Json):
             property_types_by_document: dict[str, dict[str, set[str]]] = {"Feature": {}, "FeatureCollection": {}}
             value_types = None
             with open(dataset.get_file_name(), "rb") as fh:
-                content = fh.read(self.MAX_METADATA_BYTES)
+                content = fh.read(self.MAX_METADATA_BYTES).removeprefix(codecs.BOM_UTF8)
                 truncated = bool(fh.read(1))
             try:
                 events = _limit_nesting(ijson.basic_parse(content, use_float=True), self.MAX_NESTING_DEPTH)

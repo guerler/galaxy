@@ -133,7 +133,8 @@ def build_default_registry(config=None) -> AgentRegistry:
     registry = AgentRegistry()
 
     # Router is always registered
-    if not _is_enabled(AgentType.ROUTER):
+    router_config = inference_config.get(AgentType.ROUTER, {})
+    if isinstance(router_config, dict) and not router_config.get("enabled", True):
         log.warning("Router agent cannot be disabled — ignoring enabled: false")
     registry.register(AgentType.ROUTER, QueryRouterAgent)
 

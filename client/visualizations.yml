@@ -20,7 +20,7 @@ annotateimage:
     version: 0.0.0
 atlas:
     package: "@galaxyproject/atlas"
-    version: 0.0.0
+    version: 0.0.1
 chiraviz:
     package: "@galaxyproject/chiraviz"
     version: 0.0.2
@@ -35,10 +35,10 @@ fitsgraph:
     version: 0.0.1
 h5web:
     package: "@galaxyproject/h5web"
-    version: 0.5.2
+    version: 0.5.3
 heatmap:
     package: "@galaxyproject/heatmap"
-    version: 0.0.17
+    version: 0.0.18
 hivtrace:
     package: "@galaxyproject/hivtrace"
     version: 0.0.1
@@ -47,7 +47,7 @@ hyphyvision:
     version: 0.0.3
 igv:
     package: "@galaxyproject/igv"
-    version: 0.0.30
+    version: 0.0.31
 jsonviewer:
     package: "@galaxyproject/jsonviewer"
     version: 0.0.0
@@ -56,7 +56,7 @@ jupyterlite:
     version: 0.0.34
 kepler:
     package: "@galaxyproject/kepler"
-    version: 0.0.5
+    version: 0.0.6
 locuszoom:
     package: "@galaxyproject/locuszoom"
     version: 0.0.9
@@ -74,7 +74,7 @@ ngl:
     version: 0.0.32
 niivue:
     package: "@galaxyproject/niivue"
-    version: 0.0.18
+    version: 0.0.19
 nora:
     package: "@galaxyproject/nora"
     version: 1.2.4
@@ -83,7 +83,7 @@ olit:
     version: 0.0.27
 openlayers:
     package: "@galaxyproject/openlayers"
-    version: 0.0.9
+    version: 0.0.10
 openseadragon:
     package: "@galaxyproject/openseadragon"
     version: 0.0.2
@@ -95,10 +95,10 @@ pdf:
     version: 0.0.0
 phylocanvas:
     package: "@galaxyproject/phylocanvas"
-    version: 0.0.11
+    version: 0.0.12
 plotly:
     package: "@galaxyproject/plotly"
-    version: 0.0.35
+    version: 0.0.37
 plotly_box:
     package: "@galaxyproject/plotly_box"
     version: 0.0.1
@@ -155,7 +155,7 @@ varri:
     version: 0.0.1
 venn:
     package: "@galaxyproject/venn"
-    version: 0.0.8
+    version: 0.0.9
 vitessce:
     package: "@galaxyproject/vitessce"
     version: 0.0.6
